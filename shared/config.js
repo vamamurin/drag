@@ -57,7 +57,7 @@ export const CONFIG = {
     xpPerLevel: 0.35,
     eliteChanceCenter: 0.35,
     eliteChanceEdge: 0.04,
-    bossInterval: 150,     // giây giữa các lần Băng Vương xuất hiện
+    bossInterval: 150,     // giây giữa các lần Trùm xuất hiện
     bossFirstAt: 90
   },
 
@@ -68,16 +68,16 @@ export const CONFIG = {
   },
 
   enemies: {
-    grunt: { name: "Băng Non", hp: 36, speed: 215, radius: 16, contact: 13, xp: 3, palette: "ice" },
+    grunt: { name: "Thằn Lằn", hp: 36, speed: 215, radius: 16, contact: 13, xp: 3, palette: "ice" },
     sniper: {
-      name: "Băng Xạ", hp: 30, speed: 180, radius: 15, contact: 9, xp: 5, palette: "frost",
+      name: "Thằn Lằn Bắn Tỉa", hp: 30, speed: 180, radius: 15, contact: 9, xp: 5, palette: "frost",
       range: 400, fireRate: 1.45, boltSpeed: 520, boltDamage: 11
     },
     charger: {
-      name: "Băng Giáp", hp: 80, speed: 165, radius: 21, contact: 24, xp: 7, palette: "violet",
+      name: "Thằn Lằn Húc", hp: 80, speed: 165, radius: 21, contact: 24, xp: 7, palette: "violet",
       windup: 0.55, dashSpeed: 820, dashTime: 0.45, cooldown: 1.9
     },
-    boss: { name: "Băng Vương", hp: 2200, speed: 140, radius: 50, contact: 30, xp: 150, palette: "king" }
+    boss: { name: "Trùm Băng", hp: 2200, speed: 140, radius: 50, contact: 30, xp: 150, palette: "king" }
   }
 };
 
@@ -104,17 +104,17 @@ export const PLAYER_PALETTES = [
 export const ENEMY_TYPES = ["grunt", "sniper", "charger", "boss"];
 export const MODIFIER_KEYS = ["swift", "armored", "splitter", "frost", "regen"];
 export const MODIFIER_INFO = {
-  swift: { label: "Thần Tốc", color: "#ffe066" },
-  armored: { label: "Giáp Dày", color: "#d0d6e0" },
-  splitter: { label: "Phân Thân", color: "#b388ff" },
-  frost: { label: "Hàn Khí", color: "#7df9ff" },
-  regen: { label: "Tái Sinh", color: "#80ed99" }
+  swift: { label: "Nhanh", color: "#ffe066" },
+  armored: { label: "Trâu", color: "#d0d6e0" },
+  splitter: { label: "Đẻ Con", color: "#b388ff" },
+  frost: { label: "Lạnh", color: "#7df9ff" },
+  regen: { label: "Hồi Máu", color: "#80ed99" }
 };
 
 export const ABILITIES = [
-  { id: "fire", key: "Chuột trái", name: "Phun lửa" },
+  { id: "fire", key: "Chuột trái", name: "Bắn" },
   { id: "dash", key: "Space", name: "Lướt" },
-  { id: "sweep", key: "Chuột phải", name: "Quét đuôi" },
-  { id: "mine", key: "Q", name: "Trứng nổ" },
+  { id: "sweep", key: "Chuột phải", name: "Quất đuôi" },
+  { id: "mine", key: "Q", name: "Đẻ trứng" },
   { id: "roar", key: "E", name: "Gầm" }
 ];

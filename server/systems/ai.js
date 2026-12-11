@@ -166,7 +166,7 @@ function boss(world, e, d, toT, speed) {
     e.phase = 2;
     e.speed *= 1.25;
     world.fx.ring(e.x, e.y, "#ff4d6d", 300, 0.7, 8);
-    world.fx.banner(null, "Băng Vương nổi giận!", "", 2);
+    world.fx.banner(null, "Trùm cay rồi", "", 2);
   }
   const fast = e.phase === 2 ? 0.65 : 1;
 

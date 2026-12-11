@@ -37,8 +37,8 @@ export class Hud {
   feed(killer, victim, xp) {
     const row = document.createElement("div");
     row.innerHTML = killer
-      ? `<b>${esc(killer)}</b> hạ <b>${esc(victim)}</b> <i>+${xp} KN</i>`
-      : `<b>${esc(victim)}</b> đã gục ngã`;
+      ? `<b>${esc(killer)}</b> giết <b>${esc(victim)}</b> <i>+${xp} KN</i>`
+      : `<b>${esc(victim)}</b> oẳng`;
     this.el.feed.prepend(row);
     while (this.el.feed.children.length > 5) this.el.feed.lastChild.remove();
     setTimeout(() => row.remove(), 7000);
@@ -63,7 +63,7 @@ export class Hud {
     e.hpText.textContent = `${Math.ceil(y.hp)} / ${y.maxHp}`;
     e.heatFill.style.width = `${(100 * y.heat) / CONFIG.player.heat.max}%`;
     e.heatFill.classList.toggle("over", y.oh);
-    e.heatText.textContent = y.oh ? "QUÁ NHIỆT" : "Nhiệt";
+    e.heatText.textContent = y.oh ? "NÓNG QUÁ" : "Nhiệt";
     e.xpFill.style.width = `${(100 * y.xp) / y.xpN}%`;
     e.level.textContent = y.lvl;
     e.kills.textContent = y.kills;
@@ -83,9 +83,9 @@ export class Hud {
     const key = JSON.stringify(state.board) + state.myId;
     if (key === this.lastBoard) return;
     this.lastBoard = key;
-    this.el.board.innerHTML = "<h4>Bảng xếp hạng</h4>" + state.board
+    this.el.board.innerHTML = "<h4>Top</h4>" + state.board
       .map(([id, name, lvl, kills], i) =>
-        `<div class="${id === state.myId ? "me" : ""}"><span>${i === 0 ? "♛" : i + 1}. ${esc(name)}</span><span>Cấp ${lvl} · ${kills} hạ</span></div>`)
+        `<div class="${id === state.myId ? "me" : ""}"><span>${i === 0 ? "♛" : i + 1}. ${esc(name)}</span><span>Cấp ${lvl} · ${kills} mạng</span></div>`)
       .join("");
   }
 

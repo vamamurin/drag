@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Hỏa Long Đấu Trường</title>
+  <title>Rồng Với Chả Rắn</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="css/style.css">
 </head>
@@ -16,7 +16,7 @@
     <div class="bar heat"><div class="fill" id="heat-fill"></div><span id="heat-text">Nhiệt</span></div>
     <div class="stats">
       <span>Cấp <b id="level">1</b></span>
-      <span>Hạ gục <b id="kills">0</b></span>
+      <span>Mạng <b id="kills">0</b></span>
     </div>
     <div id="feed"></div>
   </div>
@@ -29,42 +29,42 @@
 
   <!-- Bảng nâng cấp: không dừng trận đấu -->
   <div id="upgrade-panel" class="hidden">
-    <h3>Lên cấp <span id="upgrade-level"></span>! Chọn sức mạnh (1 – 3)</h3>
+    <h3>Lên cấp <span id="upgrade-level"></span>, chọn 1 (phím 1–3)</h3>
     <div id="upgrade-cards"></div>
   </div>
 
   <div id="start-modal" class="modal">
     <div class="modal-card">
-      <h1>Hỏa Long Đấu Trường</h1>
-      <p class="lead">Săn Rồng Băng để lên cấp. Hạ rồng của người chơi khác để <b>cướp toàn bộ kinh nghiệm</b> của họ.</p>
+      <h1>Rồng Với Chả Rắn</h1>
+      <p class="lead">Bắn quái để lên cấp. Giết người khác là <b>húp hết KN</b> của nó.</p>
       <div class="join">
-        <input id="name-input" maxlength="16" placeholder="Tên rồng của bạn" autocomplete="off">
-        <button id="start-btn">Vào đấu trường</button>
+        <input id="name-input" maxlength="16" placeholder="Tên" autocomplete="off">
+        <button id="start-btn">Chơi</button>
       </div>
       <p id="start-status" class="tip"></p>
       <div class="controls">
         <span><kbd>W A S D</kbd> Bay</span>
         <span><kbd>Chuột</kbd> Ngắm</span>
-        <span><kbd>Chuột trái</kbd> Phun lửa (tăng nhiệt)</span>
-        <span><kbd>Space</kbd> Lướt (né đòn)</span>
-        <span><kbd>Chuột phải</kbd> Quét đuôi về sau</span>
-        <span><kbd>Q</kbd> Trứng nổ (bẫy gần như vô hình)</span>
-        <span><kbd>E</kbd> Gầm đẩy lùi</span>
+        <span><kbd>Chuột trái</kbd> Bắn (bắn nhiều thì nóng)</span>
+        <span><kbd>Space</kbd> Lướt</span>
+        <span><kbd>Chuột phải</kbd> Quất đuôi</span>
+        <span><kbd>Q</kbd> Đẻ trứng (bẫy, đứa khác khó thấy)</span>
+        <span><kbd>E</kbd> Gầm</span>
         <span><kbd>1 2 3</kbd> Chọn nâng cấp</span>
       </div>
-      <p class="tip">Càng vào gần tâm, quái càng mạnh và cho càng nhiều kinh nghiệm. ♛ là người dẫn đầu, hạ họ được thưởng thêm.</p>
+      <p class="tip">Vào giữa map quái mạnh hơn, KN nhiều hơn. ♛ là top 1, giết được thưởng thêm.</p>
     </div>
   </div>
 
   <div id="death-modal" class="modal hidden">
     <div class="modal-card">
-      <h2>Bạn đã gục ngã</h2>
-      <p class="lead">Bị hạ bởi <b id="death-by"></b></p>
+      <h2>Oẳng</h2>
+      <p class="lead">Bị <b id="death-by"></b> giết</p>
       <div class="stats-grid three">
-        <div><b id="death-level">1</b><span>Cấp đạt được</span></div>
-        <div><b id="death-xp">0</b><span>Kinh nghiệm mất</span></div>
+        <div><b id="death-level">1</b><span>Cấp</span></div>
+        <div><b id="death-xp">0</b><span>KN mất</span></div>
       </div>
-      <button id="respawn-btn">Hồi sinh (Enter)</button>
+      <button id="respawn-btn">Chơi lại (Enter)</button>
     </div>
   </div>
 

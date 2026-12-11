@@ -69,7 +69,7 @@ export class Spawner {
     const level = CONFIG.monsters.maxLevel;
     const e = this.spawnEnemy("boss", 0, 0, level);
     e.maxHp = e.hp = Math.round(e.maxHp * (1 + Math.max(0, w.players.size - 1) * 0.35));
-    w.fx.banner(null, "BĂNG VƯƠNG XUẤT HIỆN", "Ở tâm đấu trường: hạ nó để nhận Trứng Rồng Vàng", 4);
+    w.fx.banner(null, "TRÙM ĐẾN", "Ở giữa map, giết rơi trứng vàng", 4);
   }
 
   /** Điểm trống, cách mọi người chơi ít nhất minDist. */

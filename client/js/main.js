@@ -44,15 +44,15 @@ const net = new Net({
   close() {
     joined = false;
     menus.showStart(join);
-    menus.setStatus("Mất kết nối tới server. Nhập tên và thử lại.");
+    menus.setStatus("Mất kết nối. Thử lại đi.");
   },
   full() {
-    menus.setStatus("Server đã đầy người chơi.");
+    menus.setStatus("Server full rồi.");
   }
 });
 
 function join(name) {
-  menus.setStatus("Đang kết nối...");
+  menus.setStatus("Đang vào...");
   view.camInit = false;
   net.connect(name);
 }

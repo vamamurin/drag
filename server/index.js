@@ -56,7 +56,7 @@ wss.on("connection", (ws) => {
       clients.set(ws, player);
       ws.send(JSON.stringify(world.welcomeFor(player)));
       world.spawnPlayer(player);
-      world.fx.banner(null, `${name} đã vào đấu trường`, "", 2);
+      world.fx.banner(null, `${name} vào`, "", 2);
       console.log(`+ ${name} (#${player.id}), ${clients.size} người chơi`);
       return;
     }
@@ -77,7 +77,7 @@ wss.on("connection", (ws) => {
 
 function cleanName(n) {
   const s = String(n ?? "").replace(/[\u0000-\u001f<>]/g, "").trim().slice(0, CONFIG.net.maxNameLength);
-  return s || `Rồng ${Math.floor(Math.random() * 900 + 100)}`;
+  return s || `Rắn ${Math.floor(Math.random() * 900 + 100)}`;
 }
 
 // ---------- Vòng lặp ----------
@@ -109,7 +109,7 @@ function broadcast() {
 }
 
 server.listen(PORT, HOST, () => {
-  console.log(`Hỏa Long Đấu Trường đang chạy trên cổng ${PORT}`);
+  console.log(`Rồng Với Chả Rắn đang chạy trên cổng ${PORT}`);
   console.log(`  Máy này:   http://localhost:${PORT}`);
   for (const list of Object.values(networkInterfaces())) {
     for (const a of list || []) {

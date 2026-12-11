@@ -75,7 +75,7 @@ function killEnemy(world, e, killer) {
   if (big) {
     world.fx.shakeNear(e.x, e.y, 18);
     world.pickups.spawnTreasure(e.x, e.y);
-    world.fx.banner(null, "Băng Vương đã bị hạ!", killer ? `bởi ${killer.name}` : "", 3);
+    world.fx.banner(null, "Trùm oẳng", killer ? `${killer.name} ăn` : "", 3);
   }
 
   world.pickups.spawnXpBurst(e.x, e.y, e.xpValue);

@@ -95,7 +95,7 @@ function tryFire(world, p) {
   if (p.heat >= CONFIG.player.heat.max) {
     p.heat = CONFIG.player.heat.max;
     p.overheated = true;
-    world.fx.text(p.x, p.y - 40, "QUÁ NHIỆT!", "#ff4d4d", 20);
+    world.fx.text(p.x, p.y - 40, "NÓNG QUÁ", "#ff4d4d", 20);
     if (s.overheatNova) explode(world, p.x, p.y, 200, s.damage * 3, { owner: p, knock: 500, stun: 0.5, color: "#ff4d4d" });
   }
 }

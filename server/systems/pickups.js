@@ -62,10 +62,10 @@ export class Pickups {
       if (p.addXp(it.value)) w.fx.ring(p.x, p.y, "#ffe066", 120, 0.5, 4);
     } else {
       w.fx.burst(it.x, it.y, "#ffd166", 30, 300, 5, 0.7);
-      w.fx.text(it.x, it.y - 20, "TRỨNG VÀNG!", "#ffd166", 22);
+      w.fx.text(it.x, it.y - 20, "+1 CẤP", "#ffd166", 22);
       p.addXp(p.xpToNext - p.xp); // lên ngay một cấp
       p.heal(p.maxHp * 0.4);
-      w.fx.banner(null, `${p.name} đoạt Trứng Rồng Vàng`, "", 2.5);
+      w.fx.banner(null, `${p.name} húp trứng vàng`, "", 2.5);
     }
   }
 }

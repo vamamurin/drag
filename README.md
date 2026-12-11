@@ -1,6 +1,6 @@
-# Hỏa Long Đấu Trường
+# Rồng Với Chả Rắn
 
-Game PvP nhiều người chơi trên trình duyệt. Săn Rồng Băng để lên cấp, hạ rồng của người chơi khác để cướp toàn bộ kinh nghiệm của họ.
+Game PvP nhiều người chơi trên trình duyệt. Bắn quái để lên cấp, hạ rồng của người chơi khác để cướp toàn bộ kinh nghiệm của họ.
 
 ## Chạy server
 
@@ -51,7 +51,7 @@ Client tự dùng `wss://` khi trang chạy trên HTTPS.
   - Sự kiện **Thợ Săn** thả một quái tinh anh đuổi theo kẻ mạnh nhất.
 - **Sương mù.** Minimap chỉ hiện người chơi trong tầm nhìn, trừ boss, trứng vàng và mục tiêu bị truy nã.
 - **Sự kiện bản đồ** (khoảng 40–65 giây một lần): Mưa Thiên Thạch, Bão Tuyết, Vòng Bo, Dung Nham, Trứng Rồng Vàng, Truy Nã, Thợ Săn.
-- **Boss Băng Vương** xuất hiện ở tâm khoảng mỗi 150 giây. Hạ nó sẽ rơi Trứng Rồng Vàng.
+- **Trùm Băng** xuất hiện ở tâm khoảng mỗi 150 giây. Giết nó rơi Trứng Vàng.
 - Vừa hồi sinh được miễn nhiễm 3 giây, mất ngay khi bạn tấn công.
 
 ## Cấu trúc

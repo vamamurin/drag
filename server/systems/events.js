@@ -8,7 +8,7 @@ const alivePlayers = (w) => [...w.players.values()].filter((p) => !p.dead);
 const EVENTS = {
   meteor: {
     title: "Mưa Thiên Thạch",
-    desc: "Tránh vòng đỏ. Thiên thạch đốt cả quái lẫn người!",
+    desc: "Né vòng đỏ",
     duration: 10,
     update(w, st, dt) {
       st.next = (st.next ?? 0) - dt;
@@ -26,23 +26,23 @@ const EVENTS = {
 
   blizzard: {
     title: "Bão Tuyết",
-    desc: "Mọi thứ chậm lại, nhưng lửa nguội nhanh gấp đôi",
+    desc: "Chậm hết, nhưng lửa nguội nhanh",
     duration: 14,
     start(w) { Object.assign(w.mods, { playerSpeedMult: 0.75, enemySpeedMult: 0.8, heatCoolMult: 2, blizzard: true }); },
     end(w) { Object.assign(w.mods, { playerSpeedMult: 1, enemySpeedMult: 1, heatCoolMult: 1, blizzard: false }); }
   },
 
   shrink: {
-    title: "Vòng Bo Băng Giá",
-    desc: "Đấu trường thu hẹp: mọi người bị dồn vào giữa",
+    title: "Bo",
+    desc: "Map co lại, đứng ngoài là mất máu",
     duration: 18,
     start(w) { w.arena.safeTarget = w.arena.radius * 0.4; },
     end(w) { w.arena.safeTarget = w.arena.radius; }
   },
 
   lava: {
-    title: "Mạch Dung Nham",
-    desc: "Dung nham phun trào, đốt bất kỳ ai đứng lên",
+    title: "Dung Nham",
+    desc: "Đừng có đứng lên",
     duration: 18,
     start(w) {
       for (let i = 0; i < 12; i++) {
@@ -60,8 +60,8 @@ const EVENTS = {
   },
 
   treasure: {
-    title: "Trứng Rồng Vàng",
-    desc: "Một quả trứng vàng vừa rơi: ai nhặt được sẽ lên cấp ngay!",
+    title: "Trứng Vàng",
+    desc: "Nhặt được là lên cấp",
     duration: 3,
     start(w) {
       const pos = w.spawner.findSpawnPoint(500);
@@ -71,20 +71,20 @@ const EVENTS = {
 
   bounty: {
     title: "Truy Nã",
-    desc: "Kẻ mạnh nhất bị lộ vị trí, hạ hắn được thưởng gấp đôi",
+    desc: "Top 1 bị lộ, giết được x2 KN",
     duration: 25,
     start(w) {
       const leader = w.leader();
       if (!leader) return;
       w.bounty = leader;
-      w.fx.banner(null, `Truy nã: ${leader.name}`, `Cấp ${leader.level}, thưởng gấp đôi kinh nghiệm`, 3);
+      w.fx.banner(null, `Truy nã ${leader.name}`, "Giết được x2 KN", 3);
     },
     end(w) { w.bounty = null; }
   },
 
   hunter: {
-    title: "Thợ Săn Xuất Hiện",
-    desc: "Một Rồng Băng tinh anh đang săn kẻ mạnh nhất",
+    title: "Thợ Săn",
+    desc: "Có con quái đi săn top 1",
     duration: 3,
     start(w) {
       const leader = w.leader();
@@ -96,7 +96,7 @@ const EVENTS = {
       e.maxHp = e.hp = e.maxHp * 1.5;
       e.huntTarget = leader;
       e.isHunter = true;
-      w.fx.banner(leader, "Thợ Săn đang đuổi theo bạn!", "", 2.5);
+      w.fx.banner(leader, "Có con đang săn bạn kìa", "", 2.5);
     }
   }
 };
@@ -138,7 +138,7 @@ export class EventManager {
     if (this.timer <= 0) {
       const id = pick(Object.keys(EVENTS).filter((k) => k !== this.last));
       this.pending = { id, time: CONFIG.events.warning };
-      w.fx.banner(null, `Sắp tới: ${EVENTS[id].title}`, EVENTS[id].desc, CONFIG.events.warning, true);
+      w.fx.banner(null, `Sắp: ${EVENTS[id].title}`, EVENTS[id].desc, CONFIG.events.warning, true);
     }
   }
 

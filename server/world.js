@@ -103,7 +103,7 @@ export class World {
     }
     if (this.bounty === victim) this.bounty = null;
 
-    victim.deathInfo = { by: killer ? killer.name : "Rồng Băng / môi trường", level: victim.level, xp: Math.round(victim.totalXp), at: this.time };
+    victim.deathInfo = { by: killer ? killer.name : "quái", level: victim.level, xp: Math.round(victim.totalXp), at: this.time };
   }
 
   /** Người chơi có tổng kinh nghiệm cao nhất. */
