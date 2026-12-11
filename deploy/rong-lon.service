@@ -1,0 +1,25 @@
+# systemd unit cho VPS. Cài:
+#   sudo cp deploy/rong-lon.service /etc/systemd/system/
+#   sudo systemctl daemon-reload && sudo systemctl enable --now rong-lon
+#   journalctl -u rong-lon -f    # xem log
+[Unit]
+Description=Rong Lon game server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=game
+WorkingDirectory=/opt/rong-lon
+ExecStart=/usr/bin/node server/index.js
+Environment=NODE_ENV=production PORT=8000
+Restart=always
+RestartSec=2
+# Hạn chế quyền
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

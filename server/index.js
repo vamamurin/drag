@@ -77,7 +77,7 @@ wss.on("connection", (ws) => {
 
 function cleanName(n) {
   const s = String(n ?? "").replace(/[\u0000-\u001f<>]/g, "").trim().slice(0, CONFIG.net.maxNameLength);
-  return s || `Rắn ${Math.floor(Math.random() * 900 + 100)}`;
+  return s || `Rồng ${Math.floor(Math.random() * 900 + 100)}`;
 }
 
 // ---------- Vòng lặp ----------
@@ -109,7 +109,7 @@ function broadcast() {
 }
 
 server.listen(PORT, HOST, () => {
-  console.log(`Rồng Với Chả Rắn đang chạy trên cổng ${PORT}`);
+  console.log(`Rồng Lộn đang chạy trên cổng ${PORT}`);
   console.log(`  Máy này:   http://localhost:${PORT}`);
   for (const list of Object.values(networkInterfaces())) {
     for (const a of list || []) {
