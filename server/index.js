@@ -102,7 +102,7 @@ function broadcast() {
   if (clients.size) {
     const shared = world.buildShared();
     for (const [ws, p] of clients) {
-      if (ws.readyState === ws.OPEN && ws.bufferedAmount < 1 << 20) ws.send(JSON.stringify(world.snapshotFor(p, shared)));
+      if (ws.readyState === ws.OPEN && ws.bufferedAmount < 16 * 1024) ws.send(JSON.stringify(world.snapshotFor(p, shared)));
     }
   }
   world.fx.flush();
