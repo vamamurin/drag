@@ -1,0 +1,2086 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dragon Slither Arena - Absorption Vortex</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body, html {
+      width: 100%;
+      height: 100%;
+      background-color: #090d14;
+      overflow: hidden;
+      cursor: crosshair;
+      font-family: system-ui, -apple-system, sans-serif;
+      user-select: none;
+    }
+
+    svg#canvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+
+    /* Bảng thông số góc trên trái */
+    #hud {
+      position: fixed;
+      top: 16px;
+      left: 20px;
+      color: #e6edf3;
+      background: rgba(18, 24, 33, 0.84);
+      border: 1px solid rgba(255, 148, 77, 0.35);
+      padding: 8px 16px;
+      border-radius: 10px;
+      font-size: 14px;
+      display: flex;
+      gap: 16px;
+      pointer-events: none;
+      backdrop-filter: blur(6px);
+      z-index: 10;
+    }
+
+    #hud span strong.p1 { color: #ff6b6b; }
+    #hud span strong.p2 { color: #38bdf8; }
+    #hud span strong.gold { color: #ffb84d; }
+
+    /* Minimap góc trên phải */
+    #minimap-wrap {
+      position: fixed;
+      top: 16px;
+      right: 20px;
+      width: 136px;
+      height: 136px;
+      background: rgba(13, 18, 26, 0.82);
+      border: 1px solid rgba(255, 148, 77, 0.35);
+      border-radius: 50%;
+      padding: 4px;
+      backdrop-filter: blur(6px);
+      pointer-events: none;
+      z-index: 10;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+    }
+
+    #minimap {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* Thanh kỹ năng ở cạnh dưới */
+    #skill-bar {
+      position: fixed;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 8px;
+      background: rgba(18, 24, 33, 0.86);
+      border: 1px solid rgba(255, 148, 77, 0.3);
+      padding: 8px 12px;
+      border-radius: 14px;
+      backdrop-filter: blur(8px);
+      z-index: 10;
+      pointer-events: auto;
+    }
+
+    .skill-slot {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-width: 94px;
+      padding: 6px 10px;
+      border-radius: 9px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      color: #e6edf3;
+      font-size: 11px;
+      overflow: hidden;
+      transition: border-color 0.2s, transform 0.15s, background 0.2s;
+      cursor: pointer;
+    }
+
+    .skill-slot.active {
+      border-color: #ffb84d;
+      background: rgba(255, 148, 77, 0.24);
+      transform: translateY(-2px);
+    }
+
+    .skill-slot.vortex-ready {
+      border-color: rgba(0, 245, 212, 0.45);
+    }
+
+    .skill-slot .cd-overlay {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      height: 0%;
+      background: rgba(255, 77, 77, 0.3);
+      pointer-events: none;
+      transition: height 0.05s linear;
+    }
+
+    .skill-title {
+      font-weight: 600;
+      color: #ffb84d;
+      z-index: 1;
+      white-space: nowrap;
+    }
+
+    .skill-slot.vortex-ready .skill-title {
+      color: #00f5d4;
+    }
+
+    .skill-key {
+      font-size: 10px;
+      color: #8b949e;
+      margin-top: 2px;
+      z-index: 1;
+      white-space: nowrap;
+    }
+
+    /* Màn hình Game Over */
+    #game-over-modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(9, 13, 19, 0.78);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 30;
+    }
+
+    #game-over-modal.visible {
+      display: flex;
+    }
+
+    .modal-card {
+      background: rgba(22, 27, 34, 0.95);
+      border: 1px solid rgba(255, 107, 107, 0.45);
+      border-radius: 18px;
+      padding: 28px 34px;
+      width: min(92vw, 400px);
+      text-align: center;
+      color: #e6edf3;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+    }
+
+    .modal-card h2 {
+      font-size: 26px;
+      color: #ff6b6b;
+      margin-bottom: 6px;
+      letter-spacing: 0.5px;
+    }
+
+    .modal-card p.subtitle {
+      font-size: 13px;
+      color: #8b949e;
+      margin-bottom: 20px;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 24px;
+    }
+
+    .stat-box {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 10px;
+      padding: 10px 6px;
+    }
+
+    .stat-box .val {
+      display: block;
+      font-size: 20px;
+      font-weight: 700;
+      color: #ffb84d;
+    }
+
+    .stat-box .lbl {
+      font-size: 11px;
+      color: #8b949e;
+      margin-top: 2px;
+    }
+
+    #restart-btn {
+      width: 100%;
+      padding: 12px 18px;
+      border: none;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #ff4d4d, #ff944d);
+      color: #ffffff;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.15s, filter 0.15s;
+    }
+
+    #restart-btn:hover {
+      filter: brightness(1.08);
+      transform: translateY(-1px);
+    }
+
+    @keyframes pulseFood {
+      0%, 100% { transform: scale(1); opacity: 0.88; }
+      50% { transform: scale(1.26); opacity: 1; }
+    }
+
+    .food-orb {
+      animation: pulseFood 1.4s infinite ease-in-out;
+      transform-box: fill-box;
+      transform-origin: center;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="hud">
+    <span>Rồng Lửa: <strong class="p1" id="length-val">14</strong> đốt</span>
+    <span>Rồng Băng: <strong class="p2" id="ai-count-val">10/10</strong></span>
+    <span>Hạ gục: <strong class="gold" id="kills-val">0</strong></span>
+    <span>Thời gian: <strong class="gold" id="time-val">00:00</strong></span>
+  </div>
+
+  <div id="minimap-wrap">
+    <svg id="minimap" viewBox="-110 -110 220 220">
+      <circle cx="0" cy="0" r="102" fill="rgba(15, 23, 42, 0.7)" stroke="rgba(255, 107, 107, 0.55)" stroke-width="2.5"/>
+      <circle cx="0" cy="0" r="50" fill="none" stroke="rgba(255, 255, 255, 0.06)" stroke-width="1" stroke-dasharray="4 4"/>
+      <g id="minimap-dots"></g>
+    </svg>
+  </div>
+
+  <div id="skill-bar">
+    <div class="skill-slot" id="slot-boost">
+      <span class="skill-title">Tăng Tốc Slither</span>
+      <span class="skill-key">Giữ Shift / W</span>
+    </div>
+    <div class="skill-slot" id="slot-fireball">
+      <div class="cd-overlay" id="cd-fireball"></div>
+      <span class="skill-title">Cầu Lửa</span>
+      <span class="skill-key">Click / Giữ chuột</span>
+    </div>
+    <div class="skill-slot" id="slot-spikes">
+      <div class="cd-overlay" id="cd-spikes"></div>
+      <span class="skill-title">Gai Đuôi (-1)</span>
+      <span class="skill-key">Chuột phải / Space</span>
+    </div>
+    <div class="skill-slot" id="slot-whip">
+      <div class="cd-overlay" id="cd-whip"></div>
+      <span class="skill-title">Quất Đuôi</span>
+      <span class="skill-key">Cua ngoặt chữ U</span>
+    </div>
+    <div class="skill-slot vortex-ready" id="slot-coil">
+      <span class="skill-title">Vòng Hấp Thụ ∞</span>
+      <span class="skill-key">Vây là đốt tới chết</span>
+    </div>
+    <div class="skill-slot" id="slot-mine">
+      <div class="cd-overlay" id="cd-mine"></div>
+      <span class="skill-title">Hạt Bẫy</span>
+      <span class="skill-key">Phím E</span>
+    </div>
+    <div class="skill-slot" id="slot-roar">
+      <div class="cd-overlay" id="cd-roar"></div>
+      <span class="skill-title">Gầm Sóng Âm</span>
+      <span class="skill-key">Phím R / Chuột giữa</span>
+    </div>
+  </div>
+
+  <div id="game-over-modal">
+    <div class="modal-card">
+      <h2>RỒNG LỬA GỤC NGÃ</h2>
+      <p class="subtitle">Đàn Rồng Băng đã áp đảo đấu trường</p>
+      <div class="stats-grid">
+        <div class="stat-box">
+          <span class="val" id="final-time">00:00</span>
+          <span class="lbl">Sống sót</span>
+        </div>
+        <div class="stat-box">
+          <span class="val" id="final-max-len">14</span>
+          <span class="lbl">Độ dài tối đa</span>
+        </div>
+        <div class="stat-box">
+          <span class="val" id="final-kills">0</span>
+          <span class="lbl">Hạ gục</span>
+        </div>
+      </div>
+      <button id="restart-btn">Chơi lại (Enter)</button>
+    </div>
+  </div>
+
+  <svg id="canvas">
+    <defs>
+      <!-- Lưới lục giác / ô vuông nền kiểu Slither.io -->
+      <pattern id="bg-grid" width="80" height="80" patternUnits="userSpaceOnUse">
+        <path d="M 80 0 L 0 0 0 80" fill="none" stroke="rgba(255, 255, 255, 0.045)" stroke-width="1.2"/>
+        <circle cx="40" cy="40" r="1.5" fill="rgba(255, 184, 77, 0.1)"/>
+      </pattern>
+
+      <!-- RỒNG 1 (NGƯỜI CHƠI - RỒNG LỬA) -->
+      <g id="Cabeza">
+        <path d="M -8,-11 Q -18,-18 -22,-13 Q -17,-8 -11,-7 Z" fill="#ffb84d"/>
+        <path d="M -8,11 Q -18,18 -22,13 Q -17,8 -11,7 Z" fill="#ffb84d"/>
+        <path d="M -14,-10 C -6,-18 13,-17 20,-7 C 24,-2 24,2 20,7 C 13,17 -6,18 -14,10 C -11,4 -11,-4 -14,-10 Z"
+              fill="#ff4d4d" stroke="#ffb84d" stroke-width="2.2" stroke-linejoin="round"/>
+        <circle cx="7" cy="-6.5" r="3.2" fill="#ffffff"/>
+        <circle cx="8" cy="-6.5" r="1.6" fill="#0d1117"/>
+        <circle cx="8.6" cy="-7.2" r="0.7" fill="#ffffff"/>
+        <circle cx="7" cy="6.5" r="3.2" fill="#ffffff"/>
+        <circle cx="8" cy="6.5" r="1.6" fill="#0d1117"/>
+        <circle cx="8.6" cy="5.8" r="0.7" fill="#ffffff"/>
+        <circle cx="17" cy="-2.5" r="1.1" fill="#991b1b"/>
+        <circle cx="17" cy="2.5" r="1.1" fill="#991b1b"/>
+      </g>
+      <g id="Aletas">
+        <path d="M -5,-25 Q 10,-10 0,0 Q 10,10 -5,25 Q -10,10 -12,0 Q -10,-10 -5,-25 Z" fill="#ff944d" opacity="0.85"/>
+        <circle cx="0" cy="0" r="8" fill="#ff4d4d"/>
+      </g>
+      <g id="Espina">
+        <path d="M -8,-10 Q 2,-6 12,0 Q 2,6 -8,10 Q -3,0 -8,-10 Z" fill="#ff6666" stroke="#ff944d" stroke-width="1" stroke-linejoin="round"/>
+      </g>
+
+      <!-- RỒNG 2 (AI - RỒNG BĂNG THIÊN THANH) -->
+      <g id="Cabeza2">
+        <path d="M -8,-11 Q -19,-19 -24,-13 Q -18,-8 -11,-7 Z" fill="#c084fc"/>
+        <path d="M -8,11 Q -19,19 -24,13 Q -18,8 -11,7 Z" fill="#c084fc"/>
+        <path d="M -14,-10 C -6,-18 13,-17 20,-7 C 24,-2 24,2 20,7 C 13,17 -6,18 -14,10 C -11,4 -11,-4 -14,-10 Z"
+              fill="#0284c7" stroke="#38bdf8" stroke-width="2.2" stroke-linejoin="round"/>
+        <circle cx="7" cy="-6.5" r="3.2" fill="#fef08a"/>
+        <circle cx="8" cy="-6.5" r="1.6" fill="#0f172a"/>
+        <circle cx="8.6" cy="-7.2" r="0.7" fill="#ffffff"/>
+        <circle cx="7" cy="6.5" r="3.2" fill="#fef08a"/>
+        <circle cx="8" cy="6.5" r="1.6" fill="#0f172a"/>
+        <circle cx="8.6" cy="5.8" r="0.7" fill="#ffffff"/>
+        <circle cx="17" cy="-2.5" r="1.1" fill="#1e1b4b"/>
+        <circle cx="17" cy="2.5" r="1.1" fill="#1e1b4b"/>
+      </g>
+      <g id="Aletas2">
+        <path d="M -5,-25 Q 10,-10 0,0 Q 10,10 -5,25 Q -10,10 -12,0 Q -10,-10 -5,-25 Z" fill="#818cf8" opacity="0.85"/>
+        <circle cx="0" cy="0" r="8" fill="#0284c7"/>
+      </g>
+      <g id="Espina2">
+        <path d="M -8,-10 Q 2,-6 12,0 Q 2,6 -8,10 Q -3,0 -8,-10 Z" fill="#38bdf8" stroke="#a855f7" stroke-width="1" stroke-linejoin="round"/>
+      </g>
+
+      <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+        <feGaussianBlur stdDeviation="3" result="coloredBlur"/>
+        <feMerge>
+          <feMergeNode in="coloredBlur"/>
+          <feMergeNode in="SourceGraphic"/>
+        </feMerge>
+      </filter>
+
+      <filter id="boost-glow" x="-60%" y="-60%" width="220%" height="220%">
+        <feGaussianBlur stdDeviation="4.5" result="blur"/>
+        <feMerge>
+          <feMergeNode in="blur"/>
+          <feMergeNode in="SourceGraphic"/>
+        </feMerge>
+      </filter>
+    </defs>
+
+    <g id="world">
+      <!-- Nền lưới đấu trường rộng lớn -->
+      <rect x="-4200" y="-4200" width="8400" height="8400" fill="url(#bg-grid)"/>
+      <!-- Vòng tường ranh giới đấu trường -->
+      <circle cx="0" cy="0" r="2600" fill="none" stroke="rgba(255, 77, 77, 0.45)" stroke-width="18"/>
+      <circle cx="0" cy="0" r="2618" fill="none" stroke="rgba(255, 148, 77, 0.16)" stroke-width="24"/>
+
+      <g id="coil-layer"></g>
+      <g id="foods"></g>
+      <g id="mines"></g>
+      <g id="projectiles"></g>
+      <g id="effects"></g>
+      <g id="ai-screen"></g>
+      <g id="screen"></g>
+    </g>
+  </svg>
+
+  <script>
+    const world = document.getElementById("world");
+    const coilLayer = document.getElementById("coil-layer");
+    const screen = document.getElementById("screen");
+    const aiScreen = document.getElementById("ai-screen");
+    const foodsLayer = document.getElementById("foods");
+    const minesLayer = document.getElementById("mines");
+    const projectilesLayer = document.getElementById("projectiles");
+    const effectsLayer = document.getElementById("effects");
+    const minimapDots = document.getElementById("minimap-dots");
+
+    const lengthVal = document.getElementById("length-val");
+    const aiCountVal = document.getElementById("ai-count-val");
+    const killsVal = document.getElementById("kills-val");
+    const timeVal = document.getElementById("time-val");
+
+    const gameOverModal = document.getElementById("game-over-modal");
+    const finalTimeEl = document.getElementById("final-time");
+    const finalMaxLenEl = document.getElementById("final-max-len");
+    const finalKillsEl = document.getElementById("final-kills");
+    const restartBtn = document.getElementById("restart-btn");
+
+    const xmlns = "http://www.w3.org/2000/svg";
+    const xlinkns = "http://www.w3.org/1999/xlink";
+
+    let width = window.innerWidth;
+    let height = window.innerHeight;
+
+    window.addEventListener("resize", () => {
+      width = window.innerWidth;
+      height = window.innerHeight;
+    });
+
+    // Kích thước bản đồ đấu trường khổng lồ
+    const ARENA_RADIUS = 2600;
+    const INITIAL_LENGTH = 14;
+    const MIN_ALIVE_SEGMENTS = 3;
+    const AI_DRAGON_COUNT = 10;
+    const AI_INITIAL_LENGTH = 12;
+
+    const foods = [];
+    const projectiles = [];
+    const mines = [];
+    const particles = [];
+    const activeCoils = []; // Danh sách các Vòng Hấp Thụ đang khóa và đốt rồng địch
+    const foodColors = ["#00f5d4", "#fee440", "#f15bb5", "#00bbf9", "#ff9e00", "#80ed99"];
+
+    let kills = 0;
+    let maxLength = INITIAL_LENGTH;
+    let gameStartTime = performance.now();
+    let frm = 0;
+    let shakeTimer = 0;
+    let boostShedCounter = 0;
+    let lastCoilVisualTime = 0;
+
+    // Camera bám theo đầu rồng kiểu Slither.io
+    let camX = 0;
+    let camY = 0;
+    let currentZoom = 1;
+    let targetZoom = 1;
+
+    const rawPointer = { x: width / 2, y: height / 2 };
+    let isLeftMouseDown = false;
+    let isKeyOneDown = false;
+    let isBoostKeyDown = false;
+    let isBoosting = false;
+
+    const COOLDOWNS = {
+      fireball: 340,
+      spikes: 500,
+      whip: 1300,
+      coil: 0, // Bỏ qua hồi chiêu cho Vòng Hấp Thụ!
+      mine: 650,
+      roar: 2400
+    };
+
+    const lastUsed = {
+      fireball: 0,
+      spikes: 0,
+      whip: 0,
+      coil: 0,
+      mine: 0,
+      roar: 0
+    };
+
+    const angleHistory = [];
+
+    // --- RỒNG NGƯỜI CHƠI (RỒNG LỬA) ---
+    const playerDragon = {
+      elems: [],
+      layer: screen,
+      suffix: "",
+      alive: true,
+      heading: 0,
+      slowTimer: 0,
+      stunTimer: 0,
+      hitInvuln: 0
+    };
+
+    // --- 10 RỒNG BĂNG AI PHÂN VAI ---
+    const AI_ROLES = [
+      "forager", "sniper", "interceptor",
+      "forager", "sniper", "interceptor",
+      "forager", "sniper", "interceptor",
+      "forager"
+    ];
+    const aiDragons = [];
+
+    const normalizeAngle = (a) => {
+      while (a > Math.PI) a -= Math.PI * 2;
+      while (a < -Math.PI) a += Math.PI * 2;
+      return a;
+    };
+
+    const formatDuration = (ms) => {
+      const totalSec = Math.max(0, Math.floor(ms / 1000));
+      const m = String(Math.floor(totalSec / 60)).padStart(2, "0");
+      const s = String(totalSec % 60).padStart(2, "0");
+      return `${m}:${s}`;
+    };
+
+    const getSegmentType = (i, suffix) => {
+      if (i === 1) return "Cabeza" + suffix;
+      if (i === 6 || i === 12 || (i > 12 && i % 8 === 4)) return "Aletas" + suffix;
+      return "Espina" + suffix;
+    };
+
+    const prependSegment = (dragon, useId, index) => {
+      const elem = document.createElementNS(xmlns, "use");
+      dragon.elems[index].use = elem;
+      elem.setAttributeNS(xlinkns, "xlink:href", "#" + useId);
+      elem.setAttribute("href", "#" + useId);
+      dragon.layer.prepend(elem);
+    };
+
+    const initDragon = (dragon, count, startX, startY, initialAngle = 0) => {
+      dragon.layer.innerHTML = "";
+      dragon.elems.length = 0;
+      for (let i = 0; i < count; i++) {
+        dragon.elems.push({
+          use: null,
+          x: startX - Math.cos(initialAngle) * i * 9,
+          y: startY - Math.sin(initialAngle) * i * 9
+        });
+        if (i >= 1) {
+          prependSegment(dragon, getSegmentType(i, dragon.suffix), i);
+        }
+      }
+    };
+
+    const updateHUDAndZoom = () => {
+      const pLen = playerDragon.alive ? playerDragon.elems.length : 0;
+      if (pLen > maxLength) maxLength = pLen;
+      lengthVal.textContent = pLen;
+      // Zoom mượt theo độ dài rồng kiểu Slither.io
+      targetZoom = Math.max(0.36, 1 / (1 + Math.max(0, pLen - INITIAL_LENGTH) * 0.011));
+
+      const aliveCount = aiDragons.filter(d => d.alive).length;
+      aiCountVal.textContent = `${aliveCount}/${AI_DRAGON_COUNT}`;
+      killsVal.textContent = kills;
+    };
+
+    const growDragon = (dragon, count = 1) => {
+      for (let c = 0; c < count; c++) {
+        if (dragon.elems.length === 0) break;
+        const tail = dragon.elems[dragon.elems.length - 1];
+        const newIndex = dragon.elems.length;
+        dragon.elems.push({ use: null, x: tail.x, y: tail.y });
+        prependSegment(dragon, getSegmentType(newIndex, dragon.suffix), newIndex);
+      }
+      updateHUDAndZoom();
+    };
+
+    const spawnSingleFood = (x, y, color = null, radiusOverride = null) => {
+      const c = color || foodColors[Math.floor(Math.random() * foodColors.length)];
+      const radius = radiusOverride || (6.5 + Math.random() * 3.5);
+
+      const group = document.createElementNS(xmlns, "g");
+      group.setAttribute("class", "food-orb");
+
+      const outer = document.createElementNS(xmlns, "circle");
+      outer.setAttribute("cx", x);
+      outer.setAttribute("cy", y);
+      outer.setAttribute("r", radius * 1.85);
+      outer.setAttribute("fill", c);
+      outer.setAttribute("opacity", "0.26");
+
+      const core = document.createElementNS(xmlns, "circle");
+      core.setAttribute("cx", x);
+      core.setAttribute("cy", y);
+      core.setAttribute("r", radius);
+      core.setAttribute("fill", c);
+      core.setAttribute("stroke", "#ffffff");
+      core.setAttribute("stroke-width", "1.2");
+
+      group.appendChild(outer);
+      group.appendChild(core);
+      foodsLayer.appendChild(group);
+
+      foods.push({ x, y, radius, color: c, elem: group, outer, core, magnetized: false });
+    };
+
+    const getDragonPose = (dragon) => {
+      const elems = dragon.elems;
+      const total = elems.length;
+      const baseScale = Math.min(2.7, 1.55 + total * 0.012);
+      const headX = (elems[0].x + elems[1].x) / 2;
+      const headY = (elems[0].y + elems[1].y) / 2;
+      const headAngle = Math.atan2(elems[0].y - elems[1].y, elems[0].x - elems[1].x);
+
+      const tail = elems[total - 1];
+      const prevTail = elems[total - 2];
+      const tailBackAngle = Math.atan2(tail.y - prevTail.y, tail.x - prevTail.x);
+
+      return { total, baseScale, headX, headY, headAngle, tailX: tail.x, tailY: tail.y, tailBackAngle };
+    };
+
+    const triggerPlayerDeath = () => {
+      if (!playerDragon.alive) return;
+      playerDragon.alive = false;
+      isLeftMouseDown = false;
+      isKeyOneDown = false;
+      isBoosting = false;
+      shakeTimer = 25;
+
+      const center = playerDragon.elems[0] || { x: camX, y: camY };
+      spawnRingEffect(center.x, center.y, "#ff4d4d", 14, 7.5, 5, 0.035);
+      spawnRingEffect(center.x, center.y, "#ffb84d", 10, 5.0, 3.5, 0.045);
+
+      for (const seg of playerDragon.elems) {
+        spawnSingleFood(seg.x + (Math.random() - 0.5) * 40, seg.y + (Math.random() - 0.5) * 40, "#ff6b6b");
+      }
+      for (let i = 0; i < 30; i++) {
+        const a = (Math.PI * 2 * i) / 30;
+        const spd = 3 + Math.random() * 7;
+        spawnParticle(center.x, center.y, Math.cos(a) * spd, Math.sin(a) * spd, 5.5, i % 2 === 0 ? "#ff4d4d" : "#ffe066", 34);
+      }
+
+      playerDragon.layer.innerHTML = "";
+      playerDragon.elems.length = 0;
+      updateHUDAndZoom();
+
+      const survivedMs = performance.now() - gameStartTime;
+      finalTimeEl.textContent = formatDuration(survivedMs);
+      finalMaxLenEl.textContent = `${maxLength} đốt`;
+      finalKillsEl.textContent = kills;
+
+      setTimeout(() => {
+        if (!playerDragon.alive) {
+          gameOverModal.classList.add("visible");
+        }
+      }, 650);
+    };
+
+    const damageDragon = (dragon, amount, dropOrbs = true, orbColor = null, bypassInvuln = false) => {
+      const isPlayer = dragon === playerDragon;
+      if (isPlayer) {
+        if (!playerDragon.alive) return 0;
+        if (playerDragon.hitInvuln > 0 && dropOrbs && !bypassInvuln) return 0;
+      } else if (!dragon.alive) {
+        return 0;
+      }
+
+      const minKeep = isPlayer ? 0 : 2;
+      let actualLost = 0;
+
+      for (let c = 0; c < amount; c++) {
+        if (dragon.elems.length <= minKeep) break;
+        const removed = dragon.elems.pop();
+        if (removed) {
+          actualLost++;
+          if (dropOrbs) {
+            const ox = removed.x + (Math.random() - 0.5) * 26;
+            const oy = removed.y + (Math.random() - 0.5) * 26;
+            spawnSingleFood(ox, oy, orbColor);
+          }
+          if (removed.use) removed.use.remove();
+        }
+      }
+
+      if (isPlayer && actualLost > 0 && dropOrbs && !bypassInvuln) {
+        playerDragon.hitInvuln = 14;
+        shakeTimer = Math.max(shakeTimer, 7);
+      }
+
+      if (isPlayer && playerDragon.alive && playerDragon.elems.length < MIN_ALIVE_SEGMENTS) {
+        triggerPlayerDeath();
+        return actualLost;
+      }
+
+      if (!isPlayer && dragon.alive && dragon.elems.length <= 3) {
+        defeatAIDragon(dragon);
+      }
+
+      updateHUDAndZoom();
+      return actualLost;
+    };
+
+    const defeatAIDragon = (ai) => {
+      if (!ai.alive) return;
+      const pose = ai.elems.length >= 2
+        ? getDragonPose(ai)
+        : { headX: ai.elems[0]?.x || 0, headY: ai.elems[0]?.y || 0 };
+
+      ai.alive = false;
+      ai.trappedByVortex = false;
+      ai.respawnTimer = 210 + Math.floor(Math.random() * 110);
+      kills++;
+
+      spawnRingEffect(pose.headX, pose.headY, "#38bdf8", 12, 7.0, 4.5, 0.042);
+      spawnRingEffect(pose.headX, pose.headY, "#00f5d4", 8, 5.0, 3.5, 0.05);
+
+      for (let i = 0; i < 8; i++) {
+        const seg = ai.elems[i % Math.max(1, ai.elems.length)] || { x: pose.headX, y: pose.headY };
+        spawnSingleFood(
+          seg.x + (Math.random() - 0.5) * 65,
+          seg.y + (Math.random() - 0.5) * 65,
+          i % 2 === 0 ? "#38bdf8" : "#00f5d4"
+        );
+      }
+      for (let i = 0; i < 18; i++) {
+        const ang = (Math.PI * 2 * i) / 18;
+        const spd = 3 + Math.random() * 6;
+        spawnParticle(pose.headX, pose.headY, Math.cos(ang) * spd, Math.sin(ang) * spd, 4.5, "#38bdf8", 24);
+      }
+
+      ai.layer.innerHTML = "";
+      ai.elems.length = 0;
+      updateHUDAndZoom();
+    };
+
+    const respawnAIDragon = (ai) => {
+      // Hồi sinh ở một góc xa người chơi trong đấu trường
+      let sx = 0, sy = 0;
+      for (let attempt = 0; attempt < 8; attempt++) {
+        const ang = Math.random() * Math.PI * 2;
+        const dist = 500 + Math.random() * (ARENA_RADIUS - 700);
+        sx = Math.cos(ang) * dist;
+        sy = Math.sin(ang) * dist;
+        if (Math.hypot(sx - camX, sy - camY) > 950) break;
+      }
+
+      const heading = Math.atan2(-sy, -sx) + (Math.random() - 0.5);
+      const spawnLen = AI_INITIAL_LENGTH + Math.min(14, Math.floor(kills * 0.5));
+      initDragon(ai, spawnLen, sx, sy, heading);
+      ai.alive = true;
+      ai.trappedByVortex = false;
+      ai.stunTimer = 0;
+      ai.slowTimer = 0;
+      ai.biteCooldown = 0;
+      ai.heading = heading;
+      ai.targetX = sx + Math.cos(heading) * 300;
+      ai.targetY = sy + Math.sin(heading) * 300;
+      updateHUDAndZoom();
+    };
+
+    const spawnParticle = (x, y, vx, vy, radius, color, life = 22) => {
+      if (particles.length > 200) return;
+      const circle = document.createElementNS(xmlns, "circle");
+      circle.setAttribute("cx", x);
+      circle.setAttribute("cy", y);
+      circle.setAttribute("r", radius);
+      circle.setAttribute("fill", color);
+      effectsLayer.appendChild(circle);
+
+      particles.push({ elem: circle, x, y, vx, vy, radius, life, maxLife: life });
+    };
+
+    const spawnRingEffect = (x, y, color, startR = 6, speed = 2.6, strokeW = 2.5, fade = 0.065) => {
+      const ring = document.createElementNS(xmlns, "circle");
+      ring.setAttribute("cx", x);
+      ring.setAttribute("cy", y);
+      ring.setAttribute("r", startR);
+      ring.setAttribute("fill", "none");
+      ring.setAttribute("stroke", color);
+      ring.setAttribute("stroke-width", strokeW);
+      effectsLayer.appendChild(ring);
+
+      let r = startR;
+      let opacity = 1;
+      const step = () => {
+        r += speed;
+        opacity -= fade;
+        if (opacity <= 0) {
+          ring.remove();
+          return;
+        }
+        ring.setAttribute("r", r);
+        ring.setAttribute("opacity", opacity);
+        requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    };
+
+    const updateFoodPosition = (f) => {
+      f.outer.setAttribute("cx", f.x);
+      f.outer.setAttribute("cy", f.y);
+      f.core.setAttribute("cx", f.x);
+      f.core.setAttribute("cy", f.y);
+    };
+
+    // Rải hạt năng lượng trên toàn bản đồ đấu trường rộng lớn
+    const spawnFoodWave = (count) => {
+      const maxR = ARENA_RADIUS - 120;
+      for (let i = 0; i < count; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const r = Math.sqrt(Math.random()) * maxR;
+        const x = Math.cos(ang) * r;
+        const y = Math.sin(ang) * r;
+        spawnSingleFood(x, y);
+      }
+    };
+
+    // --- KHỞI TẠO & CHƠI LẠI GAME ---
+    const resetGame = () => {
+      gameOverModal.classList.remove("visible");
+
+      foodsLayer.innerHTML = "";
+      minesLayer.innerHTML = "";
+      projectilesLayer.innerHTML = "";
+      effectsLayer.innerHTML = "";
+      coilLayer.innerHTML = "";
+      aiScreen.innerHTML = "";
+
+      foods.length = 0;
+      projectiles.length = 0;
+      mines.length = 0;
+      particles.length = 0;
+      activeCoils.length = 0;
+      aiDragons.length = 0;
+      angleHistory.length = 0;
+
+      kills = 0;
+      maxLength = INITIAL_LENGTH;
+      gameStartTime = performance.now();
+      camX = 0;
+      camY = 0;
+      currentZoom = 1;
+      targetZoom = 1;
+      shakeTimer = 0;
+
+      for (const k of Object.keys(lastUsed)) lastUsed[k] = 0;
+
+      playerDragon.alive = true;
+      playerDragon.heading = 0;
+      playerDragon.slowTimer = 0;
+      playerDragon.stunTimer = 0;
+      playerDragon.hitInvuln = 30;
+      initDragon(playerDragon, INITIAL_LENGTH, 0, 0, 0);
+
+      // Rải 10 Rồng Băng khắp đấu trường rộng lớn (từ bán kính 650 đến 2300)
+      for (let idx = 0; idx < AI_DRAGON_COUNT; idx++) {
+        const group = document.createElementNS(xmlns, "g");
+        aiScreen.appendChild(group);
+
+        const role = AI_ROLES[idx % AI_ROLES.length];
+        const spawnAngle = (Math.PI * 2 * idx) / AI_DRAGON_COUNT + (Math.random() - 0.5) * 0.3;
+        const spawnDist = 700 + (idx % 3) * 520 + Math.random() * 250;
+        const sx = Math.cos(spawnAngle) * spawnDist;
+        const sy = Math.sin(spawnAngle) * spawnDist;
+        const heading = spawnAngle + Math.PI * 0.75;
+
+        const ai = {
+          id: idx,
+          role,
+          elems: [],
+          layer: group,
+          suffix: "2",
+          alive: true,
+          trappedByVortex: false,
+          respawnTimer: 0,
+          stunTimer: 0,
+          slowTimer: 0,
+          biteCooldown: 0,
+          attackCooldown: 30 + Math.floor(Math.random() * 60),
+          heading,
+          targetX: sx + Math.cos(heading) * 300,
+          targetY: sy + Math.sin(heading) * 300,
+          retargetTimer: idx * 2,
+          wobblePhase: Math.random() * Math.PI * 2,
+          orbitDir: idx % 2 === 0 ? 1 : -1,
+          preferRange: 400 + (idx % 3) * 70
+        };
+
+        initDragon(ai, AI_INITIAL_LENGTH, sx, sy, heading);
+        aiDragons.push(ai);
+      }
+
+      spawnFoodWave(280);
+      updateHUDAndZoom();
+    };
+
+    // --- KỸ NĂNG 1: PHUN CẦU LỬA / CẦU BĂNG ---
+    const castOrbProjectile = (dragon, owner, overrideAngle = null) => {
+      if (dragon.elems.length < 2) return;
+      const { total, baseScale, headX, headY, headAngle } = getDragonPose(dragon);
+      const fireAngle = overrideAngle !== null ? overrideAngle : headAngle;
+      const spawnDist = 24 * baseScale;
+      const x = headX + Math.cos(fireAngle) * spawnDist;
+      const y = headY + Math.sin(fireAngle) * spawnDist;
+      const isPlayer = owner === "player";
+      const speed = (isPlayer ? 18.0 : 14.5) + Math.min(6, total * 0.08);
+      const radius = (isPlayer ? 7.8 : 6.0) + Math.min(5, total * 0.06);
+
+      const g = document.createElementNS(xmlns, "g");
+      const outer = document.createElementNS(xmlns, "circle");
+      outer.setAttribute("r", radius * 1.65);
+      outer.setAttribute("fill", isPlayer ? "#ff4d4d" : "#0284c7");
+      outer.setAttribute("opacity", "0.45");
+      if (isPlayer) outer.setAttribute("filter", "url(#glow)");
+
+      const core = document.createElementNS(xmlns, "circle");
+      core.setAttribute("r", radius);
+      core.setAttribute("fill", isPlayer ? "#ffe066" : "#e0f2fe");
+      core.setAttribute("stroke", isPlayer ? "#ff944d" : "#38bdf8");
+      core.setAttribute("stroke-width", "1.8");
+
+      g.appendChild(outer);
+      g.appendChild(core);
+      g.setAttribute("transform", `translate(${x}, ${y})`);
+      projectilesLayer.appendChild(g);
+
+      projectiles.push({
+        type: isPlayer ? "fireball" : "iceball",
+        owner,
+        elem: g,
+        x, y,
+        vx: Math.cos(fireAngle) * speed,
+        vy: Math.sin(fireAngle) * speed,
+        radius,
+        life: 68
+      });
+
+      if (isPlayer) {
+        for (let i = 0; i < 5; i++) {
+          const spread = fireAngle + (Math.random() - 0.5) * 0.9;
+          const spd = 2 + Math.random() * 4;
+          spawnParticle(x, y, Math.cos(spread) * spd, Math.sin(spread) * spd, 3, "#ffb84d", 14);
+        }
+      }
+    };
+
+    const castFireball = () => {
+      if (!playerDragon.alive || playerDragon.stunTimer > 0) return;
+      const now = performance.now();
+      if (now - lastUsed.fireball < COOLDOWNS.fireball) return;
+      lastUsed.fireball = now;
+      castOrbProjectile(playerDragon, "player");
+    };
+
+    // --- KỸ NĂNG 2: PHÓNG GAI ĐUÔI ---
+    const castTailSpikes = () => {
+      if (!playerDragon.alive || playerDragon.stunTimer > 0) return;
+      const now = performance.now();
+      if (now - lastUsed.spikes < COOLDOWNS.spikes) return;
+      if (playerDragon.elems.length <= 4) {
+        const { tailX, tailY } = getDragonPose(playerDragon);
+        spawnRingEffect(tailX, tailY, "#ff4d4d", 5, 1.5, 2, 0.09);
+        return;
+      }
+      lastUsed.spikes = now;
+
+      const { baseScale, tailX, tailY, tailBackAngle } = getDragonPose(playerDragon);
+      damageDragon(playerDragon, 1, false, null, true);
+
+      const offsets = [-0.95, -0.48, 0, 0.48, 0.95];
+      const speed = 15.5;
+
+      offsets.forEach((offset) => {
+        const ang = tailBackAngle + offset;
+        const deg = (ang * 180) / Math.PI;
+        const spike = document.createElementNS(xmlns, "polygon");
+        const s = Math.max(0.9, baseScale * 0.65);
+        spike.setAttribute("points", `${14 * s},0 ${-8 * s},${-4.5 * s} ${-4 * s},0 ${-8 * s},${4.5 * s}`);
+        spike.setAttribute("fill", "#ffb84d");
+        spike.setAttribute("stroke", "#ff4d4d");
+        spike.setAttribute("stroke-width", "1.2");
+        spike.setAttribute("filter", "url(#glow)");
+        spike.setAttribute("transform", `translate(${tailX}, ${tailY}) rotate(${deg})`);
+        projectilesLayer.appendChild(spike);
+
+        projectiles.push({
+          type: "spike",
+          owner: "player",
+          elem: spike,
+          x: tailX,
+          y: tailY,
+          vx: Math.cos(ang) * speed,
+          vy: Math.sin(ang) * speed,
+          angleDeg: deg,
+          radius: 7 * s,
+          life: 54
+        });
+      });
+
+      spawnRingEffect(tailX, tailY, "#ffb84d", 6, 2.5, 2.2, 0.07);
+    };
+
+    // --- KỸ NĂNG 3: QUẤT ĐUÔI SÓNG XUNG KÍCH ---
+    const triggerTailWhip = () => {
+      if (!playerDragon.alive || playerDragon.elems.length < 2) return;
+      const now = performance.now();
+      if (now - lastUsed.whip < COOLDOWNS.whip) return;
+      lastUsed.whip = now;
+
+      const { baseScale, tailX, tailY, tailBackAngle } = getDragonPose(playerDragon);
+      const deg = (tailBackAngle * 180) / Math.PI;
+
+      const crescent = document.createElementNS(xmlns, "path");
+      crescent.setAttribute("d", "M -12,-34 Q 24,0 -12,34 Q 6,0 -12,-34 Z");
+      crescent.setAttribute("fill", "#00f5d4");
+      crescent.setAttribute("opacity", "0.85");
+      crescent.setAttribute("filter", "url(#glow)");
+      effectsLayer.appendChild(crescent);
+
+      let x = tailX;
+      let y = tailY;
+      const vx = Math.cos(tailBackAngle) * 12;
+      const vy = Math.sin(tailBackAngle) * 12;
+      let scale = baseScale * 0.9;
+      let opacity = 0.9;
+      const hitSet = new Set();
+
+      const animateWhip = () => {
+        x += vx;
+        y += vy;
+        scale += 0.075;
+        opacity -= 0.04;
+        if (opacity <= 0) {
+          crescent.remove();
+          return;
+        }
+        crescent.setAttribute("transform", `translate(${x}, ${y}) rotate(${deg}) scale(${scale})`);
+        crescent.setAttribute("opacity", opacity);
+
+        const pushR = 65 * scale;
+        for (const f of foods) {
+          const dx = f.x - x;
+          const dy = f.y - y;
+          const d2 = dx * dx + dy * dy;
+          if (d2 > 1 && d2 < pushR * pushR) {
+            const d = Math.sqrt(d2);
+            f.x += (dx / d) * 3.5;
+            f.y += (dy / d) * 3.5;
+            updateFoodPosition(f);
+          }
+        }
+
+        for (const ai of aiDragons) {
+          if (hitSet.has(ai.id) || !ai.alive || ai.elems.length < 2) continue;
+          for (let k = 1; k < ai.elems.length; k++) {
+            const seg = ai.elems[k];
+            const dx = seg.x - x;
+            const dy = seg.y - y;
+            if (dx * dx + dy * dy <= pushR * pushR) {
+              hitSet.add(ai.id);
+              ai.stunTimer = Math.max(ai.stunTimer, 55);
+              for (const s of ai.elems) {
+                s.x += Math.cos(tailBackAngle) * 55;
+                s.y += Math.sin(tailBackAngle) * 55;
+              }
+              damageDragon(ai, 2, true, "#38bdf8");
+              spawnRingEffect(seg.x, seg.y, "#00f5d4", 8, 4, 3, 0.06);
+              break;
+            }
+          }
+        }
+
+        requestAnimationFrame(animateWhip);
+      };
+      requestAnimationFrame(animateWhip);
+    };
+
+    // --- KỸ NĂNG 4: VÒNG VÂY HẤP THỤ SIÊU CẤP (Không hồi chiêu + Đốt tới chết) ---
+    const pointInPolygon = (px, py, poly) => {
+      let inside = false;
+      for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+        const xi = poly[i].x, yi = poly[i].y;
+        const xj = poly[j].x, yj = poly[j].y;
+        const intersect = ((yi > py) !== (yj > py)) &&
+          (px < ((xj - xi) * (py - yi)) / (yj - yi + 1e-9) + xi);
+        if (intersect) inside = !inside;
+      }
+      return inside;
+    };
+
+    const checkAbsorptionCoil = (headX, headY, baseScale) => {
+      const elems = playerDragon.elems;
+      if (elems.length < 9) return;
+
+      // Bán kính khép vòng rộng rãi để dễ kích hoạt hơn
+      const closeDist = Math.max(54, 42 * baseScale);
+      let loopEndIndex = -1;
+
+      for (let k = 8; k < elems.length; k++) {
+        const seg = elems[k];
+        const dx = headX - seg.x;
+        const dy = headY - seg.y;
+        if (dx * dx + dy * dy <= closeDist * closeDist) {
+          loopEndIndex = k;
+          break;
+        }
+      }
+
+      if (loopEndIndex === -1) return;
+
+      // Tạo đa giác khép kín và tâm vòng vây
+      const poly = [];
+      let sumX = 0, sumY = 0;
+      for (let m = 1; m <= loopEndIndex; m++) {
+        poly.push({ x: elems[m].x, y: elems[m].y });
+        sumX += elems[m].x;
+        sumY += elems[m].y;
+      }
+      const centerX = sumX / poly.length;
+      const centerY = sumY / poly.length;
+
+      // Hút toàn bộ hạt bên trong và sát viền vòng vây
+      for (const f of foods) {
+        if (pointInPolygon(f.x, f.y, poly) || Math.hypot(f.x - centerX, f.y - centerY) < closeDist * 1.4) {
+          f.magnetized = true;
+        }
+      }
+
+      // Tìm tất cả Rồng Băng bị vây bên trong (hoặc lọt vào gần tâm vòng vây)
+      const newlyTrapped = [];
+      for (const ai of aiDragons) {
+        if (!ai.alive || ai.trappedByVortex || ai.elems.length < 2) continue;
+        let inside = false;
+        for (let a = 0; a < ai.elems.length; a++) {
+          if (pointInPolygon(ai.elems[a].x, ai.elems[a].y, poly)) {
+            inside = true;
+            break;
+          }
+        }
+        if (inside) {
+          ai.trappedByVortex = true;
+          newlyTrapped.push(ai);
+        }
+      }
+
+      // Khóa lốc lửa đốt tới chết cho các rồng vừa bị vây
+      if (newlyTrapped.length > 0) {
+        activeCoils.push({
+          victims: newlyTrapped,
+          cx: centerX,
+          cy: centerY,
+          tick: 0
+        });
+        spawnRingEffect(centerX, centerY, "#00f5d4", 16, 6.5, 4.5, 0.04);
+        spawnRingEffect(centerX, centerY, "#ffb84d", 10, 4.5, 3.5, 0.05);
+      }
+
+      // Hiệu ứng đa giác trường năng lượng (chống chồng lấn dày đặc mỗi frame)
+      const now = performance.now();
+      if (now - lastUsed.coil >= 180) {
+        lastUsed.coil = now;
+        const pointsAttr = poly.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
+        const field = document.createElementNS(xmlns, "polygon");
+        field.setAttribute("points", pointsAttr);
+        field.setAttribute("fill", newlyTrapped.length > 0 ? "rgba(255, 148, 77, 0.25)" : "rgba(0, 245, 212, 0.16)");
+        field.setAttribute("stroke", newlyTrapped.length > 0 ? "#ffb84d" : "#00f5d4");
+        field.setAttribute("stroke-width", 3.2 / currentZoom);
+        field.setAttribute("filter", "url(#glow)");
+        coilLayer.appendChild(field);
+
+        let alpha = 0.88;
+        const fadeField = () => {
+          alpha -= 0.045;
+          if (alpha <= 0) {
+            field.remove();
+            return;
+          }
+          field.setAttribute("opacity", alpha);
+          requestAnimationFrame(fadeField);
+        };
+        requestAnimationFrame(fadeField);
+      }
+    };
+
+    // Cập nhật các Vòng Hấp Thụ đang đốt rồng địch tới chết
+    const updateActiveCoils = () => {
+      for (let i = activeCoils.length - 1; i >= 0; i--) {
+        const vortex = activeCoils[i];
+        vortex.tick++;
+
+        // Lọc ra các nạn nhân còn sống
+        vortex.victims = vortex.victims.filter(v => v.alive && v.elems.length > 0);
+        if (vortex.victims.length === 0) {
+          activeCoils.splice(i, 1);
+          continue;
+        }
+
+        const pHead = playerDragon.alive && playerDragon.elems.length > 0
+          ? playerDragon.elems[0]
+          : { x: vortex.cx, y: vortex.cy };
+
+        for (const victim of vortex.victims) {
+          // Khóa chặt và kéo nạn nhân xoáy vào tâm lốc lửa để không thể thoát
+          victim.stunTimer = 15;
+          const vHead = victim.elems[0];
+          const pullAngle = Math.atan2(vortex.cy - vHead.y, vortex.cx - vHead.x);
+          const pullDist = Math.hypot(vortex.cx - vHead.x, vortex.cy - vHead.y);
+          if (pullDist > 25) {
+            for (const s of victim.elems) {
+              s.x += Math.cos(pullAngle) * 4.5;
+              s.y += Math.sin(pullAngle) * 4.5;
+            }
+          }
+
+          // Cứ mỗi 6 khung hình (~10 lần/giây) đốt cháy 2 đốt của nạn nhân truyền sang Rồng Lửa cho đến chết!
+          if (vortex.tick % 6 === 0) {
+            const pose = victim.elems.length >= 2
+              ? getDragonPose(victim)
+              : { headX: vHead.x, headY: vHead.y };
+
+            const burned = damageDragon(victim, 2, false, null, true);
+            if (burned > 0 && playerDragon.alive) {
+              growDragon(playerDragon, burned);
+            }
+
+            // Hiệu ứng lửa thiêu đốt + luồng năng lượng hút về Rồng Lửa
+            spawnRingEffect(pose.headX, pose.headY, "#ff944d", 6, 4.2, 3, 0.08);
+            for (let p = 0; p < 5; p++) {
+              const ox = pose.headX + (Math.random() - 0.5) * 24;
+              const oy = pose.headY + (Math.random() - 0.5) * 24;
+              spawnParticle(
+                ox,
+                oy,
+                (pHead.x - ox) * 0.08,
+                (pHead.y - oy) * 0.08,
+                4.5,
+                p % 2 === 0 ? "#00f5d4" : "#ffe066",
+                16
+              );
+            }
+          }
+        }
+      }
+    };
+
+    // --- KỸ NĂNG 5: THẢ HẠT BẪY ---
+    const detonateMine = (mine, index) => {
+      mine.elem.remove();
+      mines.splice(index, 1);
+
+      const r = 100;
+      spawnRingEffect(mine.x, mine.y, "#ff4d4d", 8, 5.5, 4, 0.055);
+      spawnRingEffect(mine.x, mine.y, "#fee440", 4, 3.8, 2.5, 0.07);
+
+      for (let i = 0; i < 14; i++) {
+        const ang = (Math.PI * 2 * i) / 14 + Math.random() * 0.2;
+        const spd = 3 + Math.random() * 6;
+        spawnParticle(mine.x, mine.y, Math.cos(ang) * spd, Math.sin(ang) * spd, 4, i % 2 === 0 ? "#ff4d4d" : "#fee440", 22);
+      }
+
+      for (const f of foods) {
+        const dx = f.x - mine.x;
+        const dy = f.y - mine.y;
+        const d2 = dx * dx + dy * dy;
+        if (d2 > 1 && d2 < r * r * 2.2) {
+          const d = Math.sqrt(d2);
+          f.x += (dx / d) * 18;
+          f.y += (dy / d) * 18;
+          updateFoodPosition(f);
+        }
+      }
+
+      for (const ai of aiDragons) {
+        if (!ai.alive || ai.elems.length < 2) continue;
+        const aiPose = getDragonPose(ai);
+        const dx = aiPose.headX - mine.x;
+        const dy = aiPose.headY - mine.y;
+        const blastR = r + 26 * aiPose.baseScale;
+        if (dx * dx + dy * dy <= blastR * blastR) {
+          ai.slowTimer = 150;
+          ai.stunTimer = Math.max(ai.stunTimer, 40);
+          const dist = Math.max(1, Math.sqrt(dx * dx + dy * dy));
+          for (const s of ai.elems) {
+            s.x += (dx / dist) * 50;
+            s.y += (dy / dist) * 50;
+          }
+          damageDragon(ai, 3, true, "#38bdf8");
+        }
+      }
+    };
+
+    const castTrapMine = () => {
+      if (!playerDragon.alive || playerDragon.stunTimer > 0) return;
+      const now = performance.now();
+      if (now - lastUsed.mine < COOLDOWNS.mine) return;
+      lastUsed.mine = now;
+
+      const { tailX, tailY } = getDragonPose(playerDragon);
+      const radius = 8.5;
+
+      const g = document.createElementNS(xmlns, "g");
+      g.setAttribute("class", "food-orb");
+
+      const spikes = document.createElementNS(xmlns, "circle");
+      spikes.setAttribute("cx", tailX);
+      spikes.setAttribute("cy", tailY);
+      spikes.setAttribute("r", radius * 1.75);
+      spikes.setAttribute("fill", "none");
+      spikes.setAttribute("stroke", "#ff4d4d");
+      spikes.setAttribute("stroke-width", "2");
+      spikes.setAttribute("stroke-dasharray", "4 3");
+
+      const core = document.createElementNS(xmlns, "circle");
+      core.setAttribute("cx", tailX);
+      core.setAttribute("cy", tailY);
+      core.setAttribute("r", radius);
+      core.setAttribute("fill", "#ff9e00");
+      core.setAttribute("stroke", "#ff4d4d");
+      core.setAttribute("stroke-width", "1.5");
+
+      g.appendChild(spikes);
+      g.appendChild(core);
+      minesLayer.appendChild(g);
+
+      mines.push({
+        elem: g,
+        x: tailX,
+        y: tailY,
+        radius: radius * 1.6,
+        fuse: 800
+      });
+    };
+
+    // --- KỸ NĂNG 6: TIẾNG GẦM SÓNG ÂM ---
+    const castSonicRoar = () => {
+      if (!playerDragon.alive) return;
+      const now = performance.now();
+      if (now - lastUsed.roar < COOLDOWNS.roar) return;
+      lastUsed.roar = now;
+
+      const { headX, headY } = getDragonPose(playerDragon);
+
+      spawnRingEffect(headX, headY, "#00bbf9", 10, 8.5, 3.5, 0.032);
+      setTimeout(() => spawnRingEffect(headX, headY, "#00f5d4", 10, 7.5, 2.5, 0.035), 90);
+      setTimeout(() => spawnRingEffect(headX, headY, "#ffffff", 10, 6.6, 1.8, 0.04), 180);
+
+      const pullRadius = 520;
+
+      for (const f of foods) {
+        const dx = headX - f.x;
+        const dy = headY - f.y;
+        if (dx * dx + dy * dy <= pullRadius * pullRadius) {
+          f.magnetized = true;
+        }
+      }
+
+      for (let i = projectiles.length - 1; i >= 0; i--) {
+        const p = projectiles[i];
+        if (p.owner === "ai") {
+          const dx = p.x - headX;
+          const dy = p.y - headY;
+          if (dx * dx + dy * dy <= pullRadius * pullRadius) {
+            spawnParticle(p.x, p.y, 0, 0, p.radius * 1.4, "#00f5d4", 14);
+            p.elem.remove();
+            projectiles.splice(i, 1);
+          }
+        }
+      }
+
+      for (const ai of aiDragons) {
+        if (!ai.alive || ai.trappedByVortex || ai.elems.length < 2) continue;
+        const aiPose = getDragonPose(ai);
+        const dx = aiPose.headX - headX;
+        const dy = aiPose.headY - headY;
+        const dist = Math.sqrt(dx * dx + dy * dy);
+        if (dist > 1 && dist <= pullRadius * 0.92) {
+          const pushForce = 120;
+          for (const s of ai.elems) {
+            s.x += (dx / dist) * pushForce;
+            s.y += (dy / dist) * pushForce;
+          }
+          ai.stunTimer = Math.max(ai.stunTimer, 40);
+          if (dist < 220) {
+            damageDragon(ai, 1, true, "#38bdf8");
+          }
+        }
+      }
+    };
+
+    // --- LẮNG NGHE SỰ KIỆN CHUỘT & BÀN PHÍM ---
+    window.addEventListener("pointermove", (e) => {
+      rawPointer.x = e.clientX;
+      rawPointer.y = e.clientY;
+    });
+
+    window.addEventListener("pointerdown", (e) => {
+      if (e.target.closest("#skill-bar") || e.target.closest("#game-over-modal")) return;
+      if (e.button === 0) {
+        isLeftMouseDown = true;
+        castFireball();
+      } else if (e.button === 1) {
+        e.preventDefault();
+        castSonicRoar();
+      } else if (e.button === 2) {
+        castTailSpikes();
+      }
+    });
+
+    window.addEventListener("pointerup", (e) => {
+      if (e.button === 0) {
+        isLeftMouseDown = false;
+      }
+    });
+
+    window.addEventListener("contextmenu", (e) => e.preventDefault());
+
+    window.addEventListener("keydown", (e) => {
+      if (!playerDragon.alive && (e.key === "Enter" || e.code === "Space")) {
+        e.preventDefault();
+        resetGame();
+        return;
+      }
+      if (e.key === "Shift" || e.key === "w" || e.key === "W") {
+        isBoostKeyDown = true;
+      }
+      if (e.key === "1") {
+        isKeyOneDown = true;
+        castFireball();
+      }
+      if (e.code === "Space") {
+        e.preventDefault();
+        castTailSpikes();
+      }
+      if (e.key === "e" || e.key === "E") castTrapMine();
+      if (e.key === "r" || e.key === "R") castSonicRoar();
+    });
+
+    window.addEventListener("keyup", (e) => {
+      if (e.key === "Shift" || e.key === "w" || e.key === "W") {
+        isBoostKeyDown = false;
+      }
+      if (e.key === "1") isKeyOneDown = false;
+    });
+
+    restartBtn.addEventListener("click", resetGame);
+    document.getElementById("slot-fireball").addEventListener("click", castFireball);
+    document.getElementById("slot-spikes").addEventListener("click", castTailSpikes);
+    document.getElementById("slot-whip").addEventListener("click", triggerTailWhip);
+    document.getElementById("slot-mine").addEventListener("click", castTrapMine);
+    document.getElementById("slot-roar").addEventListener("click", castSonicRoar);
+
+    const updateSkillBarUI = (now) => {
+      const keys = ["fireball", "spikes", "whip", "mine", "roar"];
+      for (const k of keys) {
+        const elapsed = now - lastUsed[k];
+        const cd = COOLDOWNS[k];
+        const overlay = document.getElementById(`cd-${k}`);
+        const slot = document.getElementById(`slot-${k}`);
+        if (elapsed < cd) {
+          const pct = ((cd - elapsed) / cd) * 100;
+          overlay.style.height = `${pct}%`;
+          slot.classList.toggle("active", elapsed < 200);
+        } else {
+          overlay.style.height = "0%";
+          slot.classList.remove("active");
+        }
+      }
+
+      document.getElementById("slot-boost").classList.toggle("active", isBoosting);
+      document.getElementById("slot-coil").classList.toggle("active", activeCoils.length > 0);
+    };
+
+    // Cập nhật Minimap góc phải
+    const updateMinimap = () => {
+      const scale = 100 / ARENA_RADIUS;
+      let html = "";
+
+      // Vẽ Rồng Băng
+      for (const ai of aiDragons) {
+        if (!ai.alive || ai.elems.length < 1) continue;
+        const mx = (ai.elems[0].x * scale).toFixed(1);
+        const my = (ai.elems[0].y * scale).toFixed(1);
+        const r = ai.elems.length > 25 ? 3.5 : 2.4;
+        const fill = ai.trappedByVortex ? "#ffb84d" : "#38bdf8";
+        html += `<circle cx="${mx}" cy="${my}" r="${r}" fill="${fill}" />`;
+      }
+
+      // Vẽ Vòng Hấp Thụ đang hoạt động
+      for (const v of activeCoils) {
+        const vx = (v.cx * scale).toFixed(1);
+        const vy = (v.cy * scale).toFixed(1);
+        html += `<circle cx="${vx}" cy="${vy}" r="5" fill="none" stroke="#00f5d4" stroke-width="1.5" />`;
+      }
+
+      // Vẽ Rồng Lửa (người chơi)
+      if (playerDragon.alive && playerDragon.elems.length > 0) {
+        const px = (playerDragon.elems[0].x * scale).toFixed(1);
+        const py = (playerDragon.elems[0].y * scale).toFixed(1);
+        html += `<circle cx="${px}" cy="${py}" r="4.2" fill="#ff4d4d" stroke="#ffffff" stroke-width="1.2" />`;
+      }
+
+      minimapDots.innerHTML = html;
+    };
+
+    const updateDragonSegments = (dragon) => {
+      const elems = dragon.elems;
+      const total = elems.length;
+      const baseScale = Math.min(2.7, 1.55 + total * 0.012);
+
+      for (let i = 1; i < total; i++) {
+        const e = elems[i];
+        const ep = elems[i - 1];
+        const a = Math.atan2(e.y - ep.y, e.x - ep.x);
+
+        const t = (i - 1) / Math.max(total - 1, 1);
+        const s = baseScale * (1 - 0.72 * t);
+        const spacing = 7.6 * s;
+
+        e.x += (ep.x - e.x + Math.cos(a) * spacing) / 4;
+        e.y += (ep.y - e.y + Math.sin(a) * spacing) / 4;
+
+        e.use.setAttributeNS(
+          null,
+          "transform",
+          `translate(${(ep.x + e.x) / 2},${(ep.y + e.y) / 2}) rotate(${
+            (180 / Math.PI) * a + 180
+          }) scale(${s},${s})`
+        );
+      }
+      return baseScale;
+    };
+
+    // --- CẬP NHẬT TỪNG RỒNG BĂNG AI ---
+    const updateSingleAIDragon = (ai, pPose) => {
+      if (!ai.alive) {
+        ai.respawnTimer--;
+        if (ai.respawnTimer <= 0) {
+          respawnAIDragon(ai);
+        }
+        return;
+      }
+
+      if (ai.stunTimer > 0) ai.stunTimer--;
+      if (ai.slowTimer > 0) ai.slowTimer--;
+      if (ai.attackCooldown > 0) ai.attackCooldown--;
+      if (ai.biteCooldown > 0) ai.biteCooldown--;
+
+      if (ai.trappedByVortex) {
+        ai.layer.setAttribute("opacity", Math.sin(frm * 260) > 0 ? "0.45" : "1");
+      } else if (ai.stunTimer > 0) {
+        ai.layer.setAttribute("opacity", Math.sin(frm * 180) > 0 ? "0.45" : "0.95");
+      } else {
+        ai.layer.setAttribute("opacity", "1");
+      }
+
+      const aiPose = getDragonPose(ai);
+      const distToPlayer = pPose ? Math.hypot(pPose.headX - aiPose.headX, pPose.headY - aiPose.headY) : Infinity;
+
+      // 1. Chọn mục tiêu theo vai trò trên bản đồ rộng
+      ai.retargetTimer--;
+      if (ai.retargetTimer <= 0) {
+        ai.retargetTimer = 10 + Math.floor(Math.random() * 10);
+
+        if (!pPose || ai.role === "forager" || distToPlayer > 1250) {
+          // Săn hạt rải rác trong đấu trường
+          let bestFood = null;
+          let bestScore = Infinity;
+          // Quét mẫu ngẫu nhiên để tối ưu hiệu năng khi có ~300 hạt
+          for (let sample = 0; sample < 28; sample++) {
+            if (foods.length === 0) break;
+            const f = foods[Math.floor(Math.random() * foods.length)];
+            const dx = f.x - aiPose.headX;
+            const dy = f.y - aiPose.headY;
+            const dist = Math.sqrt(dx * dx + dy * dy);
+            let penalty = 0;
+            if (pPose && (f.x - pPose.headX) ** 2 + (f.y - pPose.headY) ** 2 < 240 * 240) {
+              penalty += 400;
+            }
+            if (dist + penalty < bestScore) {
+              bestScore = dist + penalty;
+              bestFood = f;
+            }
+          }
+          if (bestFood) {
+            ai.targetX = bestFood.x;
+            ai.targetY = bestFood.y;
+          } else {
+            const randAng = Math.random() * Math.PI * 2;
+            const randR = Math.random() * (ARENA_RADIUS - 300);
+            ai.targetX = Math.cos(randAng) * randR;
+            ai.targetY = Math.sin(randAng) * randR;
+          }
+        } else if (ai.role === "sniper") {
+          const angleFromPlayer = Math.atan2(aiPose.headY - pPose.headY, aiPose.headX - pPose.headX);
+          const orbitAngle = angleFromPlayer + ai.orbitDir * 0.45;
+          ai.targetX = pPose.headX + Math.cos(orbitAngle) * ai.preferRange;
+          ai.targetY = pPose.headY + Math.sin(orbitAngle) * ai.preferRange;
+        } else {
+          if (ai.id % 2 === 0 && playerDragon.elems.length > 5) {
+            ai.targetX = pPose.tailX;
+            ai.targetY = pPose.tailY;
+          } else {
+            ai.targetX = pPose.headX + Math.cos(playerDragon.heading) * 260;
+            ai.targetY = pPose.headY + Math.sin(playerDragon.heading) * 260;
+          }
+        }
+
+        // Né hạt bẫy
+        for (const m of mines) {
+          const dx = aiPose.headX - m.x;
+          const dy = aiPose.headY - m.y;
+          const d = Math.sqrt(dx * dx + dy * dy);
+          if (d < 150 && Math.random() < 0.72) {
+            ai.targetX = aiPose.headX + (dx / Math.max(1, d)) * 260;
+            ai.targetY = aiPose.headY + (dy / Math.max(1, d)) * 260;
+            break;
+          }
+        }
+
+        // Giữ mục tiêu bên trong tường đấu trường
+        const tDist = Math.hypot(ai.targetX, ai.targetY);
+        if (tDist > ARENA_RADIUS - 140) {
+          const ang = Math.atan2(ai.targetY, ai.targetX);
+          ai.targetX = Math.cos(ang) * (ARENA_RADIUS - 140);
+          ai.targetY = Math.sin(ang) * (ARENA_RADIUS - 140);
+        }
+      }
+
+      // 2. Vector hướng đi + lực đẩy giãn cách đồng đội
+      const lead = ai.elems[0];
+      let steerX = ai.targetX - lead.x;
+      let steerY = ai.targetY - lead.y;
+      const steerLen = Math.hypot(steerX, steerY) || 1;
+      steerX /= steerLen;
+      steerY /= steerLen;
+
+      const sepRadius = 185;
+      for (const other of aiDragons) {
+        if (other.id === ai.id || !other.alive || other.elems.length < 2) continue;
+        const oHead = other.elems[0];
+        const dx = lead.x - oHead.x;
+        const dy = lead.y - oHead.y;
+        const d2 = dx * dx + dy * dy;
+        if (d2 > 1 && d2 < sepRadius * sepRadius) {
+          const d = Math.sqrt(d2);
+          const push = ((sepRadius - d) / sepRadius) * 2.2;
+          steerX += (dx / d) * push;
+          steerY += (dy / d) * push;
+        }
+      }
+
+      // 3. Tấn công tầm xa (chỉ bắn khi nằm trong vùng giao tranh quanh người chơi)
+      if (pPose && !ai.trappedByVortex && ai.stunTimer <= 0 && ai.attackCooldown <= 0) {
+        const maxRange = ai.role === "sniper" ? 720 : 540;
+        if (distToPlayer < maxRange) {
+          const leadTime = distToPlayer / 15;
+          const aimX = pPose.headX + Math.cos(playerDragon.heading) * 9 * leadTime * 0.5;
+          const aimY = pPose.headY + Math.sin(playerDragon.heading) * 9 * leadTime * 0.5;
+          const aimAngle = Math.atan2(aimY - aiPose.headY, aimX - aiPose.headX);
+          const angleDiff = Math.abs(normalizeAngle(aimAngle - aiPose.headAngle));
+
+          if (angleDiff < 0.72) {
+            castOrbProjectile(ai, "ai", aimAngle);
+            ai.attackCooldown = ai.role === "sniper"
+              ? 46 + Math.floor(Math.random() * 34)
+              : 75 + Math.floor(Math.random() * 50);
+          }
+        }
+      }
+
+      // 4. Di chuyển
+      ai.wobblePhase += 0.12;
+      const desiredAngle = Math.atan2(steerY, steerX) + Math.sin(ai.wobblePhase) * 0.16;
+      const turnDiff = normalizeAngle(desiredAngle - ai.heading);
+      const maxAITurn = 0.13;
+      ai.heading = normalizeAngle(ai.heading + Math.max(-maxAITurn, Math.min(maxAITurn, turnDiff)));
+
+      let speed = ai.role === "interceptor" ? 10.2 : 9.0;
+      if (ai.slowTimer > 0) speed *= 0.45;
+      if (ai.stunTimer > 0 || ai.trappedByVortex) speed *= 0.1;
+
+      lead.x += Math.cos(ai.heading) * speed;
+      lead.y += Math.sin(ai.heading) * speed;
+
+      // Giữ đầu AI trong ranh giới vòng tròn
+      const headDist = Math.hypot(lead.x, lead.y);
+      if (headDist > ARENA_RADIUS - 40) {
+        const wallAng = Math.atan2(lead.y, lead.x);
+        lead.x = Math.cos(wallAng) * (ARENA_RADIUS - 40);
+        lead.y = Math.sin(wallAng) * (ARENA_RADIUS - 40);
+        ai.heading = normalizeAngle(wallAng + Math.PI);
+      }
+
+      const aiBaseScale = updateDragonSegments(ai);
+
+      // 5. Ăn hạt đồ ăn
+      const newAiPose = getDragonPose(ai);
+      const eatRadius = 21 * aiBaseScale;
+      for (let i = foods.length - 1; i >= 0; i--) {
+        const f = foods[i];
+        const dx = newAiPose.headX - f.x;
+        const dy = newAiPose.headY - f.y;
+        if (dx * dx + dy * dy <= (eatRadius + f.radius) ** 2) {
+          f.elem.remove();
+          foods.splice(i, 1);
+          growDragon(ai, 1);
+        }
+      }
+
+      // 6. Kích nổ Hạt Bẫy nếu lao vào
+      for (let m = mines.length - 1; m >= 0; m--) {
+        const mine = mines[m];
+        const dx = newAiPose.headX - mine.x;
+        const dy = newAiPose.headY - mine.y;
+        if (dx * dx + dy * dy <= (eatRadius + mine.radius) ** 2) {
+          detonateMine(mine, m);
+          break;
+        }
+      }
+    };
+
+    // --- LUẬT VA CHẠM ĐẦU – THÂN KIỂU SLITHER.IO ---
+    const checkDragonCollisions = (pBaseScale) => {
+      if (!playerDragon.alive || playerDragon.elems.length < 2) return;
+      const pPose = getDragonPose(playerDragon);
+
+      for (const ai of aiDragons) {
+        if (!ai.alive || ai.elems.length < 2) continue;
+        const aiPose = getDragonPose(ai);
+
+        // 1. Đầu Rồng Lửa đâm trực diện vào ngang thân Rồng Băng (trừ con đang bị lốc lửa đốt)
+        if (!ai.trappedByVortex && playerDragon.hitInvuln <= 0) {
+          const hitR = 18 * pBaseScale;
+          for (let s = 2; s < ai.elems.length; s++) {
+            const seg = ai.elems[s];
+            const dx = pPose.headX - seg.x;
+            const dy = pPose.headY - seg.y;
+            if (dx * dx + dy * dy <= hitR * hitR) {
+              const dist = Math.max(1, Math.hypot(dx, dy));
+              const bounceX = dx / dist;
+              const bounceY = dy / dist;
+
+              for (const pSeg of playerDragon.elems) {
+                pSeg.x += bounceX * 48;
+                pSeg.y += bounceY * 48;
+              }
+              playerDragon.heading = Math.atan2(bounceY, bounceX);
+              playerDragon.stunTimer = 16;
+
+              const penalty = ai.elems.length > playerDragon.elems.length ? 4 : 3;
+              spawnRingEffect(pPose.headX, pPose.headY, "#ff4d4d", 10, 5.5, 4, 0.05);
+              damageDragon(playerDragon, penalty, true, "#ff6b6b", true);
+              playerDragon.hitInvuln = 36;
+              if (!playerDragon.alive) return;
+              break;
+            }
+          }
+        }
+
+        // 2. Đầu Rồng Băng đâm vào thân Rồng Lửa (đặc trưng Slither.io: cắt mặt ép địch đâm thân)
+        if (!ai.trappedByVortex && ai.stunTimer <= 0 && ai.biteCooldown <= 0) {
+          const aiHitR = 18 * aiPose.baseScale;
+          const tailStart = Math.max(2, playerDragon.elems.length - 3);
+
+          for (let s = 2; s < playerDragon.elems.length; s++) {
+            const seg = playerDragon.elems[s];
+            const dx = aiPose.headX - seg.x;
+            const dy = aiPose.headY - seg.y;
+            if (dx * dx + dy * dy <= aiHitR * aiHitR) {
+              const dist = Math.max(1, Math.hypot(dx, dy));
+              for (const aSeg of ai.elems) {
+                aSeg.x += (dx / dist) * 42;
+                aSeg.y += (dy / dist) * 42;
+              }
+              ai.heading = Math.atan2(dy, dx);
+
+              if (ai.role === "interceptor" && s >= tailStart) {
+                ai.biteCooldown = 70;
+                spawnRingEffect(seg.x, seg.y, "#38bdf8", 7, 3.5, 2.5, 0.07);
+                damageDragon(playerDragon, 2, true, "#ff6b6b");
+                growDragon(ai, 1);
+              } else {
+                // Rồng Băng đâm đầu vào sườn bạn -> Choáng & rụng đốt!
+                ai.stunTimer = 55;
+                ai.biteCooldown = 45;
+                spawnRingEffect(seg.x, seg.y, "#ffb84d", 8, 4, 3, 0.06);
+                damageDragon(ai, 3, true, "#38bdf8");
+              }
+              break;
+            }
+          }
+        }
+      }
+    };
+
+    // --- VÒNG LẶP HOẠT ẢNH CHÍNH ---
+    const run = () => {
+      requestAnimationFrame(run);
+      const now = performance.now();
+      frm += 0.003;
+
+      if (playerDragon.alive) {
+        timeVal.textContent = formatDuration(now - gameStartTime);
+      }
+
+      if (playerDragon.slowTimer > 0) playerDragon.slowTimer--;
+      if (playerDragon.stunTimer > 0) playerDragon.stunTimer--;
+      if (playerDragon.hitInvuln > 0) playerDragon.hitInvuln--;
+
+      if (playerDragon.alive && (isLeftMouseDown || isKeyOneDown)) {
+        castFireball();
+      }
+
+      // Trạng thái Tăng tốc Slither.io (chỉ tăng tốc độ bơi & rải hạt đuôi, không gây sát thương húc)
+      isBoosting = playerDragon.alive && isBoostKeyDown && playerDragon.elems.length > 6;
+      screen.setAttribute("filter", isBoosting ? "url(#boost-glow)" : "none");
+
+      let shakeX = 0, shakeY = 0;
+      if (shakeTimer > 0) {
+        shakeTimer--;
+        shakeX = (Math.random() - 0.5) * 10;
+        shakeY = (Math.random() - 0.5) * 10;
+      }
+
+      currentZoom += (targetZoom - currentZoom) * 0.045;
+      const cx = width / 2;
+      const cy = height / 2;
+
+      let pPose = null;
+      let pBaseScale = 1.6;
+
+      if (playerDragon.alive && playerDragon.elems.length > 1) {
+        if (playerDragon.hitInvuln > 0) {
+          screen.setAttribute("opacity", Math.sin(frm * 240) > 0 ? "0.5" : "1");
+        } else {
+          screen.setAttribute("opacity", "1");
+        }
+
+        // Di chuyển kiểu Slither.io: lái theo góc từ tâm màn hình tới con trỏ chuột
+        const dxScreen = rawPointer.x - cx;
+        const dyScreen = rawPointer.y - cy;
+        if (Math.hypot(dxScreen, dyScreen) > 14) {
+          const desiredAngle = Math.atan2(dyScreen, dxScreen);
+          const turnDiff = normalizeAngle(desiredAngle - playerDragon.heading);
+          // Rồng càng dài bán kính cua rộng hơn một chút giống Slither.io
+          const maxTurnRate = Math.max(0.085, 0.13 - playerDragon.elems.length * 0.00035);
+          playerDragon.heading = normalizeAngle(
+            playerDragon.heading + Math.max(-maxTurnRate, Math.min(maxTurnRate, turnDiff))
+          );
+        }
+
+        const lead = playerDragon.elems[0];
+        let moveSpeed = isBoosting ? 16.0 : 10.2;
+        if (playerDragon.slowTimer > 0 && !isBoosting) moveSpeed *= 0.6;
+        if (playerDragon.stunTimer > 0) moveSpeed *= 0.25;
+
+        lead.x += Math.cos(playerDragon.heading) * moveSpeed;
+        lead.y += Math.sin(playerDragon.heading) * moveSpeed;
+
+        // Xử lý khi chạm ranh giới vòng tròn đấu trường (trượt dọc theo thành tường)
+        const distFromCenter = Math.hypot(lead.x, lead.y);
+        if (distFromCenter > ARENA_RADIUS - 32) {
+          const wallAngle = Math.atan2(lead.y, lead.x);
+          lead.x = Math.cos(wallAngle) * (ARENA_RADIUS - 32);
+          lead.y = Math.sin(wallAngle) * (ARENA_RADIUS - 32);
+        }
+
+        // Tiêu hao nhẹ đốt đuôi thành hạt sáng khi Tăng tốc Slither
+        if (isBoosting) {
+          boostShedCounter++;
+          if (boostShedCounter >= 24) {
+            boostShedCounter = 0;
+            const tail = playerDragon.elems[playerDragon.elems.length - 1];
+            damageDragon(playerDragon, 1, false, null, true);
+            spawnSingleFood(tail.x, tail.y, "#ff944d", 5.5);
+          }
+          if (Math.random() < 0.7) {
+            const tail = playerDragon.elems[playerDragon.elems.length - 1];
+            spawnParticle(tail.x, tail.y, (Math.random() - 0.5) * 2, (Math.random() - 0.5) * 2, 4, "#ffb84d", 14);
+          }
+        } else {
+          boostShedCounter = 0;
+        }
+
+        pBaseScale = updateDragonSegments(playerDragon);
+        pPose = getDragonPose(playerDragon);
+
+        // Camera bám theo đầu Rồng Lửa
+        camX += (pPose.headX - camX) * 0.16;
+        camY += (pPose.headY - camY) * 0.16;
+
+        // Cua ngoặt chữ U -> Quất Đuôi
+        angleHistory.push({ time: now, angle: pPose.headAngle });
+        while (angleHistory.length > 0 && now - angleHistory[0].time > 540) {
+          angleHistory.shift();
+        }
+        if (angleHistory.length >= 2) {
+          let totalTurn = 0;
+          for (let j = 1; j < angleHistory.length; j++) {
+            totalTurn += normalizeAngle(angleHistory[j].angle - angleHistory[j - 1].angle);
+          }
+          if (Math.abs(totalTurn) >= 2.45) {
+            triggerTailWhip();
+            angleHistory.length = 0;
+          }
+        }
+
+        // Vòng Hấp Thụ siêu cấp (0 hồi chiêu, vây là đốt tới chết!)
+        checkAbsorptionCoil(pPose.headX, pPose.headY, pBaseScale);
+
+        // Ăn hạt đồ ăn
+        const eatRadius = 22 * pBaseScale;
+        for (let i = foods.length - 1; i >= 0; i--) {
+          const f = foods[i];
+          const dx = pPose.headX - f.x;
+          const dy = pPose.headY - f.y;
+          const distSq = dx * dx + dy * dy;
+
+          if (f.magnetized && distSq > 4) {
+            const dist = Math.sqrt(distSq);
+            const pullSpeed = 16;
+            f.x += (dx / dist) * pullSpeed;
+            f.y += (dy / dist) * pullSpeed;
+            updateFoodPosition(f);
+          }
+
+          if (distSq <= (eatRadius + f.radius) ** 2) {
+            spawnRingEffect(f.x, f.y, f.color, 6, 2.4, 2.5, 0.07);
+            f.elem.remove();
+            foods.splice(i, 1);
+            growDragon(playerDragon, 1);
+          }
+        }
+      }
+
+      // Cập nhật transform camera thế giới
+      world.setAttribute(
+        "transform",
+        `translate(${cx + shakeX}, ${cy + shakeY}) scale(${currentZoom}) translate(${-camX}, ${-camY})`
+      );
+
+      // Bổ sung hạt năng lượng trên đấu trường
+      if (foods.length < 190) {
+        spawnFoodWave(90);
+      }
+
+      // Cập nhật các Vòng Hấp Thụ đang đốt rồng địch tới chết
+      updateActiveCoils();
+
+      // Cập nhật 10 Rồng Băng AI & va chạm
+      for (const ai of aiDragons) {
+        updateSingleAIDragon(ai, pPose);
+      }
+      checkDragonCollisions(pBaseScale);
+
+      // Cập nhật đạn
+      for (let i = projectiles.length - 1; i >= 0; i--) {
+        const p = projectiles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.life--;
+
+        if (p.type === "fireball" || p.type === "iceball") {
+          p.elem.setAttribute("transform", `translate(${p.x}, ${p.y})`);
+          if (p.type === "fireball" && Math.random() < 0.65) {
+            spawnParticle(
+              p.x + (Math.random() - 0.5) * p.radius,
+              p.y + (Math.random() - 0.5) * p.radius,
+              -p.vx * 0.15 + (Math.random() - 0.5) * 1.5,
+              -p.vy * 0.15 + (Math.random() - 0.5) * 1.5,
+              p.radius * 0.45,
+              "#ff944d",
+              11
+            );
+          }
+        } else {
+          p.elem.setAttribute("transform", `translate(${p.x}, ${p.y}) rotate(${p.angleDeg})`);
+        }
+
+        let consumed = false;
+
+        if (p.owner === "player") {
+          for (const ai of aiDragons) {
+            if (!ai.alive || ai.elems.length < 2) continue;
+            for (let s = 1; s < ai.elems.length; s++) {
+              const seg = ai.elems[s];
+              const dx = p.x - seg.x;
+              const dy = p.y - seg.y;
+              const hitDist = p.radius + 17;
+              if (dx * dx + dy * dy <= hitDist * hitDist) {
+                consumed = true;
+                const dmg = p.type === "fireball" ? 2 : 1;
+                spawnRingEffect(p.x, p.y, "#ffb84d", 6, 4, 2.5, 0.08);
+                for (let k = 0; k < 8; k++) {
+                  const a = Math.random() * Math.PI * 2;
+                  spawnParticle(p.x, p.y, Math.cos(a) * 4, Math.sin(a) * 4, 3.5, "#ff944d", 15);
+                }
+                damageDragon(ai, dmg, true, "#38bdf8");
+                break;
+              }
+            }
+            if (consumed) break;
+          }
+        }
+
+        if (!consumed && p.owner === "ai" && playerDragon.alive && playerDragon.elems.length > 1) {
+          for (let s = 1; s < playerDragon.elems.length; s++) {
+            const seg = playerDragon.elems[s];
+            const dx = p.x - seg.x;
+            const dy = p.y - seg.y;
+            const hitDist = p.radius + 14;
+            if (dx * dx + dy * dy <= hitDist * hitDist) {
+              consumed = true;
+              playerDragon.slowTimer = 24;
+              spawnRingEffect(p.x, p.y, "#38bdf8", 6, 4, 2.5, 0.08);
+              for (let k = 0; k < 8; k++) {
+                const a = Math.random() * Math.PI * 2;
+                spawnParticle(p.x, p.y, Math.cos(a) * 4, Math.sin(a) * 4, 3.5, "#38bdf8", 15);
+              }
+              damageDragon(playerDragon, 1, true, "#ff6b6b");
+              break;
+            }
+          }
+        }
+
+        if (!consumed) {
+          for (let m = mines.length - 1; m >= 0; m--) {
+            const mine = mines[m];
+            const dx = p.x - mine.x;
+            const dy = p.y - mine.y;
+            if (dx * dx + dy * dy <= (p.radius + mine.radius) ** 2) {
+              detonateMine(mine, m);
+              consumed = true;
+              break;
+            }
+          }
+        }
+
+        if (consumed || p.life <= 0) {
+          p.elem.remove();
+          projectiles.splice(i, 1);
+        }
+      }
+
+      for (let m = mines.length - 1; m >= 0; m--) {
+        mines[m].fuse--;
+        if (mines[m].fuse <= 0) {
+          detonateMine(mines[m], m);
+        }
+      }
+
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const pt = particles[i];
+        pt.x += pt.vx;
+        pt.y += pt.vy;
+        pt.life--;
+        const ratio = Math.max(0, pt.life / pt.maxLife);
+        pt.elem.setAttribute("cx", pt.x);
+        pt.elem.setAttribute("cy", pt.y);
+        pt.elem.setAttribute("r", pt.radius * ratio);
+        pt.elem.setAttribute("opacity", ratio);
+        if (pt.life <= 0) {
+          pt.elem.remove();
+          particles.splice(i, 1);
+        }
+      }
+
+      updateSkillBarUI(now);
+      if (Math.round(frm * 1000) % 4 === 0) {
+        updateMinimap();
+      }
+    };
+
+    resetGame();
+    run();
+  </script>
+</body>
+</html>
