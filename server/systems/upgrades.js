@@ -1,5 +1,5 @@
 // Thẻ nâng cấp khi lên cấp. Thêm thẻ mới chỉ cần thêm một phần tử vào UPGRADES.
-import { shuffle } from "../core/math.js";
+import { shuffle } from "../../shared/math.js";
 
 export const UPGRADES = [
   { id: "twin", icon: "🔥", name: "Song Hỏa", desc: "+1 cầu lửa mỗi lần phun", max: 3,
@@ -38,9 +38,17 @@ export const UPGRADES = [
     apply: (p) => { p.stats.overheatNova = true; } }
 ];
 
+// Thẻ dự phòng khi đã nâng tối đa mọi thứ: không bao giờ hết thẻ.
+const FALLBACK = { id: "temper", icon: "✦", name: "Tôi Luyện", desc: "+10 máu tối đa, +5% sát thương", max: Infinity,
+  apply: (p) => { p.maxHp += 10; p.heal(10); p.stats.damage *= 1.05; } };
+
+export const findUpgrade = (id) => (id === FALLBACK.id ? FALLBACK : UPGRADES.find((u) => u.id === id));
+
 export function rollUpgrades(player, n = 3) {
   const available = UPGRADES.filter((u) => (player.upgradeStacks[u.id] || 0) < u.max);
-  return shuffle(available.slice()).slice(0, n);
+  const picks = shuffle(available.slice()).slice(0, n);
+  if (picks.length < n) picks.push(FALLBACK);
+  return picks;
 }
 
 export function applyUpgrade(player, upgrade) {

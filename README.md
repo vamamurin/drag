@@ -1,17 +1,35 @@
 # Hỏa Long Đấu Trường
 
-Game hành động top-down: điều khiển Rồng Lửa sống sót qua các đợt Rồng Băng, lên cấp, chọn nâng cấp và đánh boss Băng Vương.
+Game PvP nhiều người chơi trên trình duyệt. Săn Rồng Băng để lên cấp, hạ rồng của người chơi khác để cướp toàn bộ kinh nghiệm của họ.
 
-## Chạy game
+## Chạy server
 
-ES modules cần chạy qua HTTP (không mở trực tiếp file):
+Cần Node.js 18+.
 
 ```bash
-python3 -m http.server 8000
-# mở http://localhost:8000
+npm install
+npm start            # mặc định cổng 8000, nghe mọi địa chỉ
+PORT=9000 npm start  # đổi cổng
 ```
 
-## Điều khiển
+Server in ra các địa chỉ LAN, ví dụ `http://192.168.1.9:8000`. Bạn bè cùng mạng chỉ cần mở địa chỉ đó.
+Nếu không vào được, mở cổng trên firewall (ví dụ `sudo ufw allow 8000/tcp`).
+
+### Host trên VPS
+Chạy giống như trên (nên dùng `pm2` hoặc systemd để tự khởi động lại). Nếu đặt sau Nginx/HTTPS, cần proxy cả WebSocket `/ws`:
+
+```nginx
+location / {
+  proxy_pass http://127.0.0.1:8000;
+  proxy_http_version 1.1;
+  proxy_set_header Upgrade $http_upgrade;
+  proxy_set_header Connection "upgrade";
+}
+```
+
+Client tự dùng `wss://` khi trang chạy trên HTTPS.
+
+## Lối chơi
 
 | Phím | Hành động |
 |---|---|
@@ -19,44 +37,41 @@ python3 -m http.server 8000
 | Chuột | Ngắm |
 | Chuột trái | Phun lửa (tăng **nhiệt**; quá nhiệt thì tắt lửa đến khi nguội) |
 | Space / Shift | Lướt, bất tử ngắn |
-| Chuột phải / R | Quét đuôi phía sau, đánh bật đạn băng |
-| Q | Đẻ trứng nổ (mìn) |
+| Chuột phải / R | Quét đuôi phía sau, đánh bật đạn |
+| Q | Trứng nổ: bẫy, người khác gần như không nhìn thấy |
 | E | Gầm: đẩy lùi, làm choáng, xoá đạn |
-| Esc / P | Tạm dừng |
+| 1 2 3 | Chọn thẻ nâng cấp (game **không** dừng lại) |
+
+- **Quái = kinh nghiệm.** Càng gần tâm đấu trường, quái càng mạnh (cấp 1–10), càng nhiều tinh anh và cho càng nhiều kinh nghiệm.
+- **PvP.** Hạ người chơi khác thì nhận 100% tổng kinh nghiệm của họ, cộng thêm 25% máu. Chết vì quái hoặc môi trường thì rơi 50% kinh nghiệm thành ngọc. Nếu chết vì môi trường trong vòng 4 giây sau khi bị người khác đánh, công hạ gục vẫn tính cho người đó.
+- **Chống "vô địch".**
+  - Người dẫn đầu (♛) khi bị hạ cho thêm 50% thưởng.
+  - Rồng to dần theo cấp nên dễ bị bắn trúng hơn.
+  - Sự kiện **Truy Nã** làm lộ vị trí kẻ mạnh nhất cho cả server và thưởng gấp đôi khi hạ được.
+  - Sự kiện **Thợ Săn** thả một quái tinh anh đuổi theo kẻ mạnh nhất.
+- **Sương mù.** Minimap chỉ hiện người chơi trong tầm nhìn, trừ boss, trứng vàng và mục tiêu bị truy nã.
+- **Sự kiện bản đồ** (khoảng 40–65 giây một lần): Mưa Thiên Thạch, Bão Tuyết, Vòng Bo, Dung Nham, Trứng Rồng Vàng, Truy Nã, Thợ Săn.
+- **Boss Băng Vương** xuất hiện ở tâm khoảng mỗi 150 giây. Hạ nó sẽ rơi Trứng Rồng Vàng.
+- Vừa hồi sinh được miễn nhiễm 3 giây, mất ngay khi bạn tấn công.
 
 ## Cấu trúc
 
 ```
-index.html            Khung trang + HUD/menu DOM
-css/style.css         Giao diện
-src/
-  main.js             Điểm vào, vòng lặp requestAnimationFrame
-  game.js             Điều phối: trạng thái thế giới, thứ tự các hệ thống mỗi frame
-  config.js           TẤT CẢ số liệu cân bằng (máu, sát thương, hồi chiêu, đợt...)
-  core/               Tiện ích không phụ thuộc game: math, input, camera
-  entities/           Dữ liệu thực thể: Dragon (cơ sở), Player, Enemy (+ biến thể tinh anh), projectile
-  systems/            Logic gameplay
-    abilities.js      Điều khiển & kỹ năng người chơi
-    ai.js             Hành vi từng loại Rồng Băng + boss
-    combat.js         Sát thương, nổ, đạn, mìn, vùng nguy hiểm, va chạm thân, vòng bo
-    physics.js        Di chuyển, va chạm đá & biên
-    waves.js          Đợt quái, tỉ lệ tinh anh (chống snowball)
-    events.js         Sự kiện bản đồ ngẫu nhiên
-    upgrades.js       Thẻ nâng cấp
-    pickups.js        Ngọc kinh nghiệm, trứng vàng
-    effects.js        Hạt, vòng sóng, chữ sát thương (chỉ hình ảnh)
-  render/             Vẽ canvas (chỉ đọc state)
-  ui/                 HUD, minimap, các màn hình menu
-legacy/test.html      Bản prototype cũ kiểu rắn
+shared/               Dùng chung server + client
+  config.js           TẤT CẢ số liệu cân bằng
+  math.js
+server/               Node.js: server quyết định mọi thứ (chống gian lận)
+  index.js            HTTP tĩnh + WebSocket + vòng lặp 60 tick/giây, gửi 30 snapshot/giây
+  world.js            Trạng thái trận, hạ gục PvP, đóng gói snapshot theo tầm nhìn từng người
+  entities/           Dragon, Player, Enemy, projectile
+  systems/            abilities, ai, combat, physics, spawner, events, upgrades, pickups
+client/               Trình duyệt: chỉ gửi input và vẽ
+  index.html, css/
+  js/main.js          Vòng lặp client, gửi input, phát hiệu ứng
+  js/net.js           WebSocket
+  js/state.js         Dựng thế giới từ snapshot, làm mượt chuyển động
+  js/renderer.js, dragonSprite.js, effects.js, camera.js, input.js, hud.js, menus.js
+legacy/test.html      Prototype cũ kiểu rắn
 ```
 
-Quy ước: `render/` và `ui/` không sửa trạng thái game; mọi con số chỉnh ở `config.js`;
-thêm nâng cấp/sự kiện/loại quái mới chỉ cần thêm một mục vào `upgrades.js` / `events.js` / `config.js` + `ai.js`.
-
-## Cơ chế chống "vô địch" & tạo bất ngờ
-
-- **Nhiệt năng**: không thể spam lửa mãi.
-- **Thẻ nâng cấp ngẫu nhiên**: mỗi trận một build khác nhau.
-- **Tinh anh**: quái có biến thể ngẫu nhiên (Thần Tốc, Giáp Dày, Phân Thân, Hàn Khí, Tái Sinh). Người chơi vượt cấp càng xa so với đợt thì tinh anh càng nhiều.
-- **Sự kiện bản đồ** (từ đợt 2, ~mỗi 30–50 giây, báo trước 2,5 giây): Mưa Thiên Thạch, Bão Tuyết, Vòng Bo, Mạch Dung Nham, Trứng Rồng Vàng, Thợ Săn.
-- **Boss Băng Vương** mỗi 5 đợt, nổi giận khi dưới 50% máu.
+Băng thông: khoảng 4 KB mỗi snapshot, tức khoảng 130 KB/s cho mỗi người chơi. Trong LAN thì thoải mái; trên VPS với nhiều người có thể giảm `sendRate` trong `shared/config.js`.

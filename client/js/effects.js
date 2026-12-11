@@ -1,5 +1,5 @@
 // Hiệu ứng thuần hình ảnh: hạt, vòng sóng, chữ sát thương. Không ảnh hưởng gameplay.
-import { TAU, rand } from "../core/math.js";
+import { TAU, rand } from "/shared/math.js";
 
 const MAX_PARTICLES = 700;
 

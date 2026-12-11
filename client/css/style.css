@@ -63,15 +63,66 @@ canvas#game { display: block; width: 100vw; height: 100vh; cursor: none; }
   position: fixed;
   top: 16px;
   right: 16px;
-  width: 150px;
-  height: 150px;
+  width: 160px;
+  height: 160px;
   pointer-events: none;
+}
+
+#board {
+  position: fixed;
+  top: 186px;
+  right: 16px;
+  width: 210px;
+  font-size: 12px;
+  background: rgba(14, 21, 32, 0.8);
+  border-radius: 8px;
+  padding: 8px 10px;
+  pointer-events: none;
+}
+#board h4 { font-size: 12px; color: #ffb84d; margin-bottom: 4px; }
+#board div { display: flex; justify-content: space-between; gap: 8px; padding: 1px 0; }
+#board div span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#board div.me { color: #ff6b6b; font-weight: 700; }
+
+#feed { display: flex; flex-direction: column; gap: 3px; font-size: 12px; margin-top: 4px; }
+#feed div { background: rgba(14, 21, 32, 0.75); padding: 3px 8px; border-radius: 6px; width: fit-content; }
+#feed b { color: #ffb84d; }
+#feed i { color: #80ed99; font-style: normal; }
+
+#upgrade-panel {
+  position: fixed;
+  right: 16px;
+  bottom: 90px;
+  background: rgba(18, 24, 33, 0.92);
+  border: 1px solid rgba(255, 184, 77, 0.6);
+  border-radius: 12px;
+  padding: 10px 12px;
+  z-index: 15;
+}
+#upgrade-panel.hidden { display: none; }
+#upgrade-panel h3 { font-size: 13px; color: #ffb84d; margin-bottom: 8px; }
+#upgrade-panel .card { width: 150px; padding: 12px 10px; gap: 4px; }
+#upgrade-panel .card .icon { font-size: 24px; }
+#upgrade-panel .card .title { font-size: 14px; }
+#upgrade-panel .card .desc { font-size: 11px; }
+
+.join { display: flex; gap: 8px; justify-content: center; margin-bottom: 4px; }
+#name-input {
+  flex: 1;
+  max-width: 260px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid #374151;
+  background: #0d131c;
+  color: #e6edf3;
+  font: inherit;
+  font-size: 16px;
 }
 
 #event-chip {
   position: fixed;
-  top: 176px;
-  right: 16px;
+  top: 16px;
+  right: 190px;
   padding: 6px 12px;
   border-radius: 8px;
   background: rgba(255, 77, 77, 0.2);
@@ -83,7 +134,6 @@ canvas#game { display: block; width: 100vw; height: 100vh; cursor: none; }
   pointer-events: none;
 }
 #event-chip.show { opacity: 1; }
-#event-chip::after { content: " · " attr(data-time) "s"; color: #ffb84d; }
 
 #banner {
   position: fixed;
@@ -197,7 +247,7 @@ button {
   font: inherit;
   cursor: pointer;
 }
-#start-btn, #restart-btn {
+#start-btn, #respawn-btn {
   padding: 12px 28px;
   border-radius: 10px;
   border: none;
@@ -207,7 +257,7 @@ button {
   font-size: 16px;
 }
 
-#upgrade-cards { display: flex; gap: 14px; justify-content: center; }
+#upgrade-cards { display: flex; gap: 10px; justify-content: center; }
 .card {
   position: relative;
   width: 220px;
@@ -247,6 +297,7 @@ button {
   display: flex;
   flex-direction: column;
 }
+.stats-grid.three { grid-template-columns: repeat(2, 1fr); }
 .stats-grid b { font-size: 22px; color: #ffb84d; }
 .stats-grid span { font-size: 12px; color: #9fb0c4; }
 

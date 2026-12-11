@@ -1,4 +1,4 @@
-import { clamp, rand, smoothing } from "./math.js";
+import { clamp, rand, smoothing } from "/shared/math.js";
 
 export class Camera {
   constructor() {

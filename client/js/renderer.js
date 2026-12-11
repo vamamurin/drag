@@ -1,5 +1,5 @@
 // Vẽ toàn bộ thế giới lên canvas. Chỉ đọc trạng thái game, không thay đổi nó.
-import { TAU } from "../core/math.js";
+import { TAU } from "/shared/math.js";
 import { drawDragon } from "./dragonSprite.js";
 
 export class Renderer {
@@ -9,9 +9,11 @@ export class Renderer {
     this.snow = Array.from({ length: 160 }, () => ({ x: Math.random(), y: Math.random(), s: 1 + Math.random() * 2.5, v: 0.3 + Math.random() * 0.6 }));
   }
 
+  /** game = { state, camera, effects, input, time, aim } */
   draw(game) {
     const { ctx, canvas } = this;
     const cam = game.camera;
+    const st = game.state;
 
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.fillStyle = "#06090f";
@@ -24,8 +26,8 @@ export class Renderer {
     this.drawPickups(game);
     this.drawMines(game);
     this.drawTelegraphs(game);
-    for (const e of game.enemies) this.drawEnemy(game, e);
-    if (!game.player.dead) drawDragon(ctx, game.player, game.time);
+    for (const e of st.enemies.values()) this.drawEnemy(game, e);
+    for (const p of st.players.values()) this.drawPlayer(game, p);
     this.drawSweeps(game);
     this.drawProjectiles(game);
     this.drawEffects(game);
@@ -37,7 +39,7 @@ export class Renderer {
 
   drawArena(game) {
     const { ctx } = this;
-    const R = game.arena.radius;
+    const R = game.state.arena.radius;
 
     ctx.save();
     ctx.beginPath();
@@ -62,7 +64,7 @@ export class Renderer {
     ctx.stroke();
 
     // Vòng bo
-    const safe = game.arena.safeRadius;
+    const safe = game.state.arena.safeRadius;
     if (safe < R - 2) {
       ctx.fillStyle = "rgba(125,211,252,0.16)";
       ctx.beginPath();
@@ -88,7 +90,7 @@ export class Renderer {
 
   drawRocks(game) {
     const { ctx } = this;
-    for (const r of game.rocks) {
+    for (const r of game.state.rocks) {
       ctx.fillStyle = "rgba(0,0,0,0.35)";
       ctx.beginPath();
       ctx.ellipse(r.x + 8, r.y + 10, r.radius, r.radius * 0.9, 0, 0, TAU);
@@ -113,7 +115,7 @@ export class Renderer {
 
   drawHazards(game) {
     const { ctx } = this;
-    for (const h of game.hazards) {
+    for (const h of game.state.hazards) {
       if (h.kind === "lava") {
         const fadeIn = Math.min(1, h.age / 0.8);
         const fadeOut = Math.min(1, h.life / 1);
@@ -158,7 +160,7 @@ export class Renderer {
 
   drawPickups(game) {
     const { ctx } = this;
-    for (const it of game.pickups.items) {
+    for (const it of game.state.pickups) {
       if (it.kind === "xp") {
         ctx.fillStyle = "rgba(128,237,153,0.3)";
         ctx.beginPath();
@@ -187,8 +189,10 @@ export class Renderer {
 
   drawMines(game) {
     const { ctx } = this;
-    for (const m of game.mines) {
-      const blink = Math.floor(game.time * (m.age > 6 ? 12 : 4)) % 2 === 0;
+    for (const m of game.state.mines) {
+      // Trứng của người khác gần như vô hình: bẫy PvP
+      ctx.globalAlpha = m.owner === game.state.myId ? 1 : 0.22;
+      const blink = Math.floor(game.time * (m.age > 8 ? 12 : 4)) % 2 === 0;
       ctx.fillStyle = "#ff9e00";
       ctx.strokeStyle = blink ? "#ff4d4d" : "#fff3b0";
       ctx.lineWidth = 3;
@@ -197,12 +201,13 @@ export class Renderer {
       ctx.fill();
       ctx.stroke();
     }
+    ctx.globalAlpha = 1;
   }
 
   drawTelegraphs(game) {
     const { ctx } = this;
-    for (const e of game.enemies) {
-      if (e.state !== "windup") continue;
+    for (const e of game.state.enemies.values()) {
+      if (!e.windup) continue;
       const len = e.type === "boss" ? 600 : 340;
       ctx.strokeStyle = `rgba(255,77,77,${0.35 + Math.sin(game.time * 30) * 0.2})`;
       ctx.lineWidth = e.radius * 1.6;
@@ -261,9 +266,37 @@ export class Renderer {
     }
   }
 
+  drawPlayer(game, p) {
+    const { ctx } = this;
+    const isMe = p.id === game.state.myId;
+    const st = game.state;
+    if (p.invuln && !isMe) {
+      ctx.strokeStyle = "rgba(255,255,255,0.35)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.radius * 1.9, 0, TAU);
+      ctx.stroke();
+    }
+    drawDragon(ctx, p, game.time);
+
+    // Tên, cấp, thanh máu
+    const y = p.y - p.radius * 2 - 8;
+    const w = Math.max(50, p.radius * 2.6);
+    ctx.fillStyle = "rgba(0,0,0,0.6)";
+    ctx.fillRect(p.x - w / 2, y, w, 5);
+    ctx.fillStyle = isMe ? "#ff6b6b" : "#ffb84d";
+    ctx.fillRect(p.x - w / 2, y, (w * p.hp) / p.maxHp, 5);
+    ctx.font = "bold 13px system-ui";
+    ctx.textAlign = "center";
+    const crown = p.id === st.leaderId ? "♛ " : "";
+    const bounty = st.marks.some((m) => m[0] === "bounty" && m[3] === p.id) ? "☠ " : "";
+    ctx.fillStyle = isMe ? "#ffffff" : "#ffe0c0";
+    ctx.fillText(`${bounty}${crown}${p.name} · ${p.level}`, p.x, y - 6);
+  }
+
   drawSweeps(game) {
     const { ctx } = this;
-    for (const s of game.sweeps) {
+    for (const s of game.state.sweeps) {
       const t = s.life / s.max;
       ctx.fillStyle = `rgba(0,245,212,${0.35 * t})`;
       ctx.strokeStyle = `rgba(0,245,212,${0.9 * t})`;
@@ -279,7 +312,7 @@ export class Renderer {
 
   drawProjectiles(game) {
     const { ctx } = this;
-    for (const p of game.projectiles) {
+    for (const p of game.state.projectiles) {
       if (p.kind === "fire") {
         ctx.fillStyle = "rgba(255,77,77,0.45)";
         ctx.beginPath();
@@ -339,11 +372,11 @@ export class Renderer {
   }
 
   drawAim(game) {
-    const p = game.player;
-    if (p.dead) return;
+    const you = game.state.you;
+    if (!you || you.dead) return;
     const { ctx } = this;
     const m = game.camera.screenToWorld(game.input.mouse.x, game.input.mouse.y);
-    ctx.strokeStyle = p.overheated ? "rgba(255,77,77,0.8)" : "rgba(255,224,102,0.7)";
+    ctx.strokeStyle = you.oh ? "rgba(255,77,77,0.8)" : "rgba(255,224,102,0.7)";
     ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.arc(m.x, m.y, 10, 0, TAU);
@@ -359,7 +392,7 @@ export class Renderer {
     const w = game.camera.w;
     const h = game.camera.h;
 
-    if (game.mods.blizzard) {
+    if (game.state.blizzard) {
       ctx.fillStyle = "rgba(180,220,255,0.12)";
       ctx.fillRect(0, 0, w, h);
       ctx.fillStyle = "rgba(255,255,255,0.8)";
@@ -375,8 +408,8 @@ export class Renderer {
     }
 
     // Viền đỏ khi máu thấp
-    const p = game.player;
-    if (!p.dead && p.hp / p.maxHp < 0.3) {
+    const p = game.state.you;
+    if (p && !p.dead && p.hp / p.maxHp < 0.3) {
       const g = ctx.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.35, w / 2, h / 2, Math.max(w, h) * 0.7);
       g.addColorStop(0, "rgba(255,0,0,0)");
       g.addColorStop(1, `rgba(255,0,0,${0.25 + Math.sin(game.time * 5) * 0.1})`);
